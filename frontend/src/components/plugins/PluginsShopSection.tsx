@@ -1,7 +1,8 @@
+import { useEffect } from "react";
 import { motion } from "framer-motion";
 import { CustomUI } from "../index.ts";
 import { useShopState } from "../../store/zustStore.ts";
-import { type Plugin, type ShopItem, plugins, toShopItem } from "../../types/shopTypes.ts";
+import { type Plugin, type ShopItem, toShopItem } from "../../types/shopTypes.ts";
 import { formatZAR } from "../../utils/priceUtils.ts";
 
 const reveal = {
@@ -13,7 +14,11 @@ const reveal = {
 
 // for the shop page
 const PluginsShopSection = () => {
-    const { shopItems, addShopItem, removeShopItem } = useShopState();
+    const { shopItems, addShopItem, removeShopItem, plugins, pluginsLoading, pluginsError, fetchShopItems } = useShopState();
+
+    useEffect(() => {
+        fetchShopItems();
+    }, [fetchShopItems]);
 
     const isAddedToCart = (id: string) => {
         return shopItems.some((item) => item.id === id);
@@ -24,16 +29,18 @@ const PluginsShopSection = () => {
             <div className="flex flex-col gap-1">
                 <CustomUI.MainHeader title="Plugins & Vst's" />
             </div>
-            <PluginShopListItems addShopItem={addShopItem} removeShopItem={removeShopItem} isAddedToCart={isAddedToCart}/>
+            {pluginsLoading && plugins.length === 0 && <p className="text-sm text-umnyama/70">Loading plugins...</p>}
+            {pluginsError && <p className="text-sm text-umnyama/70">{pluginsError}</p>}
+            <PluginShopListItems plugins={plugins} addShopItem={addShopItem} removeShopItem={removeShopItem} isAddedToCart={isAddedToCart}/>
         </section>
     )
 };
 export default PluginsShopSection;
 
 interface PluginShopListProps
-{ addShopItem: (payload: ShopItem) => void, removeShopItem: (payload: ShopItem) => void, isAddedToCart: (id: string) => boolean };
+{ plugins: Plugin[], addShopItem: (payload: ShopItem) => void, removeShopItem: (payload: ShopItem) => void, isAddedToCart: (id: string) => boolean };
 
-export const PluginShopListItems: React.FC<PluginShopListProps> = ({ addShopItem, removeShopItem, isAddedToCart }) => (
+export const PluginShopListItems: React.FC<PluginShopListProps> = ({ plugins, addShopItem, removeShopItem, isAddedToCart }) => (
     <motion.div {...reveal} className="grid grid-cols-1 gap-8">
         {plugins.length > 0 && plugins.map((plugin: Plugin) => (
             <CustomUI.SmallCard

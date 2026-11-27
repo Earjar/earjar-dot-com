@@ -1,20 +1,21 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
-import { CustomUI, CustomButtons, CartModal } from "..";
-import { SHOW_WIP_PAGES } from "../../constants/features.ts";
+import { LogIn, LogOut } from "lucide-react";
+import { CustomUI, CustomButtons, CartModal, LoginForm } from "..";
+import { useAuthState } from "../../store/zustStore.ts";
 
 const HeaderTools = () => {
     const navigate = useNavigate();
     const location = window.location.pathname;
     const [mobileOpen, setMobileOpen] = useState(false);
+    const [loginOpen, setLoginOpen] = useState(false);
+    const { user, logout } = useAuthState();
 
-    // Home and Shop are hidden while they're still being built.
-    const links = SHOW_WIP_PAGES ? [
-        { id: 1, label: "Home", action: () => navigate("/home"), active: location === "/home" },
-        { id: 2, label: "Shop", action: () => navigate("/shop"), active: location === "/shop" }
-    ] : [
-        { id: 1, label: "Home", action: () => navigate("/"), active: location === "/" }
+    const links = [
+        { id: 1, label: "Home", action: () => navigate("/"), active: location === "/", locked: false },
+        { id: 2, label: "Shop", action: () => navigate("/shop"), active: location === "/shop", locked: false },
+        { id: 2, label: "Admin", action: () => navigate("/admin"), active: location === "/admin", disabled: !user?.isAdmin, locked: !user?.isAdmin, },
     ];
 
     return (
@@ -27,24 +28,47 @@ const HeaderTools = () => {
             >
                 {/* Top bar */}
                 <div className="w-full flex items-center justify-between">
-                    <div className="w-20 h-20 mr-0 md:mr-6">
+                    <div className="w-22 h-15 mr-0 md:mr-6">
                         <img src="/images/logo.png" className="w-full h-full" />
                     </div>
 
                     {/* navigation */}
                     <div className="hidden md:flex items-center justify-center w-full gap-6">
-                        {links.map(item => (
-                            <CustomButtons.Link
-                                disabled={false}
-                                active={item.active}
-                                onClick={item.action}
-                                title={item.label}
-                                text={item.label}
-                            />
-                        ))}
+                        {links.map(item => {
+                            if (!item.locked) {
+                                return (
+                                    <CustomButtons.Link
+                                        disabled={false}
+                                        active={item.active}
+                                        onClick={item.action}
+                                        title={item.label}
+                                        text={item.label}
+                                    />
+                                )
+                            }
+                        })}
                     </div>
 
-                    {SHOW_WIP_PAGES && <CartModal />}
+                    <div className="flex items-center gap-1">
+                        <CartModal />
+                        {user ? (
+                            <CustomButtons.Default
+                                disabled={false}
+                                onClick={logout}
+                                title={`Logout ${user.email}`}
+                                text="Logout"
+                                icon={<LogOut size={16} />}
+                            />
+                        ) : (
+                            <CustomButtons.Default
+                                disabled={false}
+                                onClick={() => setLoginOpen(true)}
+                                title="Login or create an account"
+                                text="Login"
+                                icon={<LogIn size={16} />}
+                            />
+                        )}
+                    </div>
 
                     <div className="flex items-center gap-2 md:gap-4">
                         <CustomButtons.MobileMenu
@@ -82,6 +106,13 @@ const HeaderTools = () => {
 
             </motion.header>
             <CustomUI.DarkSeperator />
+
+            <CustomUI.PopupModalC title="Login" isVisible={loginOpen} setVisible={setLoginOpen}>
+                <div className="flex flex-col gap-3">
+                    <p className="text-sm text-umnyama/70">We'll email you a code to sign in. No account yet? One is created the first time you sign in.</p>
+                    <LoginForm onSignedIn={() => setLoginOpen(false)} />
+                </div>
+            </CustomUI.PopupModalC>
         </div>
     );
 };

@@ -1,24 +1,30 @@
 import { makeRequest } from "./client.ts";
-import type { CheckoutRequest, CheckoutResponse } from "../types/checkoutTypes.ts";
+import type { AppliedPromo, CheckoutRequest, CheckoutResponse, Order } from "../types/checkoutTypes.ts";
 
-// there is no backend yet, so checkout is mocked unless VITE_MOCK_CHECKOUT=false is set in .env
-const MOCK_CHECKOUT = import.meta.env.VITE_MOCK_CHECKOUT !== "false";
+const errorMessage = (message: unknown, fallback: string) => typeof message === "string" ? message : fallback;
 
-const mockCreateCheckout = async (): Promise<CheckoutResponse> => {
-    await new Promise((resolve) => setTimeout(resolve, 800));
-    const orderId = `MOCK-${Date.now().toString(36).toUpperCase()}`;
-    // a real processor would send the user to its own payment page and redirect back to /checkout/success
-    return { orderId, checkoutUrl: `/checkout/success?order=${orderId}` };
+export const applyPromo = async (items: string[], code: string, token: string): Promise<{ success: boolean, message?: string, data?: AppliedPromo }> => {
+    const res = await makeRequest("POST", "/payment/promo", { items, code }, token);
+    if (!res.success) return { success: false, message: errorMessage(res.message, "Could not apply the promo code.") };
+    return { success: true, data: res.data as AppliedPromo };
 };
 
-export const createCheckout = async (payload: CheckoutRequest): Promise<{ success: boolean, message?: string, data?: CheckoutResponse }> => {
-    if (MOCK_CHECKOUT) {
-        return { success: true, data: await mockCreateCheckout() };
-    }
-
-    const res = await makeRequest("POST", "/checkout", payload);
+export const createCheckout = async (payload: CheckoutRequest, token: string): Promise<{ success: boolean, message?: string, data?: CheckoutResponse }> => {
+    const res = await makeRequest("POST", "/payment/checkout", payload, token);
     if (!res.success || !res.data?.checkoutUrl) {
-        return { success: false, message: typeof res.message === "string" ? res.message : "Could not start checkout, please try again." };
+        return { success: false, message: errorMessage(res.message, "Could not start checkout, please try again.") };
     }
     return { success: true, data: res.data as CheckoutResponse };
+};
+
+export const fetchOrder = async (reference: string, token: string): Promise<{ success: boolean, message?: string, data?: Order }> => {
+    const res = await makeRequest("GET", `/payment/orders/${encodeURIComponent(reference)}`, undefined, token);
+    if (!res.success) return { success: false, message: errorMessage(res.message, "Could not load your order.") };
+    return { success: true, data: res.data as Order };
+};
+
+export const fetchDownloadUrl = async (shopItemId: string, token: string): Promise<{ success: boolean, message?: string, data?: { url: string } }> => {
+    const res = await makeRequest("GET", `/shop/download/${encodeURIComponent(shopItemId)}`, undefined, token);
+    if (!res.success) return { success: false, message: errorMessage(res.message, "Could not start the download.") };
+    return { success: true, data: res.data };
 };

@@ -70,7 +70,7 @@ export const TextInput: React.FC<InputProps> = ({ id, type = "text", autoComplet
             id={id}
             type={type}
             autoComplete={autoComplete}
-            className="border rounded-md px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-black"
+            className="border rounded-md px-3 py-2 text-sm text-umnyama outline-none focus:ring-2 focus:ring-black"
             disabled={disabled}
             onChange={onChange}
             value={value}

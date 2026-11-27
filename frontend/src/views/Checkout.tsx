@@ -1,17 +1,37 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { HeaderTools, Footer, CheckoutForm, OrderSummary, CustomUI, CustomButtons } from "../components/index.ts";
-import { useShopState } from "../store/zustStore.ts";
+import { HeaderTools, Footer, CheckoutForm, OrderSummary, LoginForm, CustomUI, CustomButtons } from "../components/index.ts";
+import { useShopState, useAuthState } from "../store/zustStore.ts";
 import { sumPrices } from "../utils/priceUtils.ts";
+import { applyPromo } from "../api/checkout.ts";
+import type { AppliedPromo } from "../types/checkoutTypes.ts";
 
 export default function Checkout() {
     const navigate = useNavigate();
     const { shopItems, removeShopItem } = useShopState();
+    const { token, user, fetchMe } = useAuthState();
+    const [promo, setPromo] = useState<AppliedPromo | null>(null);
+
+    useEffect(() => {
+        fetchMe();
+    }, [fetchMe]);
+
+    // the discount was worked out for the old cart, so changing it means applying the code again
+    useEffect(() => {
+        setPromo(null);
+    }, [shopItems]);
 
     const subtotal = useMemo(() => sumPrices(shopItems), [shopItems]);
-    // no coupons yet, this is where an applied discount would come from
-    const discount = 0;
+    const discount = promo?.discount ?? 0;
     const total = subtotal - discount;
+
+    const submitPromo = async (code: string) => {
+        if (!token) return "Please sign in first.";
+        const res = await applyPromo(shopItems.map((item) => item.id), code, token);
+        if (!res.success || !res.data) return res.message ?? "Could not apply the promo code.";
+        setPromo(res.data);
+        return null;
+    };
 
     return (
         <main className="min-h-screen relative flex flex-col items-center justify-start gap-4 px-4">
@@ -30,11 +50,17 @@ export default function Checkout() {
                             text="Browse the shop"
                         />
                     </div>
+                ) : !user ? (
+                    <div className="flex flex-col items-start gap-3 max-w-md bg-white/70 border border-umnyama/10 rounded-md p-5">
+                        <h2 className="text-base font-bold text-umnyama">Sign in to check out</h2>
+                        <p className="text-sm text-umnyama/70">Your license keys are linked to your account so you can download your plugins again any time.</p>
+                        <LoginForm />
+                    </div>
                 ) : (
                     // on mobile the summary comes first so the total is visible before the form
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
                         <div className="order-2 lg:order-1 lg:col-span-2">
-                            <CheckoutForm items={shopItems} total={total} goBack={() => navigate("/shop")} />
+                            <CheckoutForm items={shopItems} total={total} promoCode={promo?.code ?? null} goBack={() => navigate("/shop")} />
                         </div>
                         <div className="order-1 lg:order-2">
                             <OrderSummary
@@ -43,6 +69,9 @@ export default function Checkout() {
                                 discount={discount}
                                 total={total}
                                 removeItem={removeShopItem}
+                                promoCode={promo?.code ?? null}
+                                applyPromo={submitPromo}
+                                removePromo={() => setPromo(null)}
                             />
                         </div>
                     </div>

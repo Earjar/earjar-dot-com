@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Trash, Ticket } from "lucide-react";
 import { CustomUI, CustomButtons } from "../index.ts";
 import { formatZAR } from "../../utils/priceUtils.ts";
@@ -9,6 +10,10 @@ interface OrderSummaryProps {
     discount: number;
     total: number;
     removeItem: (item: ShopItem) => void;
+    promoCode: string | null;
+    // resolves to an error message, or null when the code was applied
+    applyPromo: (code: string) => Promise<string | null>;
+    removePromo: () => void;
 };
 
 const SummaryRow: React.FC<{ label: string, value: string, bold?: boolean }> = ({ label, value, bold = false }) => (
@@ -18,7 +23,17 @@ const SummaryRow: React.FC<{ label: string, value: string, bold?: boolean }> = (
     </div>
 );
 
-const OrderSummary: React.FC<OrderSummaryProps> = ({ items, subtotal, discount, total, removeItem }) => {
+const OrderSummary: React.FC<OrderSummaryProps> = ({ items, subtotal, discount, total, removeItem, promoCode, applyPromo, removePromo }) => {
+    const [code, setCode] = useState<string>("");
+    const [applying, setApplying] = useState<boolean>(false);
+    const [promoError, setPromoError] = useState<string>("");
+
+    const apply = async () => {
+        setApplying(true);
+        setPromoError(await applyPromo(code.trim()) ?? "");
+        setApplying(false);
+    };
+
     return (
         <aside className="w-full flex flex-col gap-4 bg-white/70 border border-umnyama/10 rounded-md p-5">
             <h2 className="text-base font-bold text-umnyama">Order Summary</h2>
@@ -64,24 +79,35 @@ const OrderSummary: React.FC<OrderSummaryProps> = ({ items, subtotal, discount, 
                 </div>
             )}
 
-            {/* coupons aren't supported by the backend yet, so the field stays disabled */}
-            <div className="flex items-center gap-2">
-                <div className="flex-1 flex items-center gap-2 border border-umnyama/15 rounded-md px-3 py-2 text-umnyama/40">
-                    <Ticket size={16} />
-                    <input
-                        disabled
-                        placeholder="Coupon code"
-                        className="w-full bg-transparent text-sm outline-none disabled:cursor-not-allowed"
-                    />
+            {promoCode ? (
+                <div className="flex items-center justify-between text-sm text-umnyama">
+                    <span className="flex items-center gap-2"><Ticket size={16} /> <b>{promoCode}</b> applied</span>
+                    <button onClick={removePromo} className="text-xs text-umnyama/60 underline">Remove</button>
                 </div>
-                <button
-                    disabled
-                    title="Coupons are coming soon"
-                    className="px-4 py-2 border border-umnyama/15 rounded-md text-sm text-umnyama disabled:text-umnyama/40 disabled:cursor-not-allowed"
-                >
-                    Apply
-                </button>
-            </div>
+            ) : (
+                <div className="flex flex-col gap-1">
+                    <div className="flex items-center gap-2">
+                        <div className="flex-1 flex items-center gap-2 border border-umnyama/15 rounded-md px-3 py-2 text-umnyama/60">
+                            <Ticket size={16} />
+                            <input
+                                value={code}
+                                onChange={(e) => setCode(e.target.value)}
+                                placeholder="Promo code"
+                                className="w-full bg-transparent text-sm text-umnyama outline-none"
+                            />
+                        </div>
+                        <button
+                            disabled={code.trim().length === 0 || applying}
+                            onClick={apply}
+                            title="Apply promo code"
+                            className="px-4 py-2 border border-umnyama/15 rounded-md text-sm text-umnyama disabled:text-umnyama/40 disabled:cursor-not-allowed"
+                        >
+                            {applying ? "Applying..." : "Apply"}
+                        </button>
+                    </div>
+                    {promoError && <span className="text-xs text-red-600">{promoError}</span>}
+                </div>
+            )}
         </aside>
     );
 };
