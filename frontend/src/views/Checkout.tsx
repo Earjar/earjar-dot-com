@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { HeaderTools, Footer, CheckoutForm, OrderSummary, LoginForm, CustomUI, CustomButtons } from "../components/index.ts";
+import { CheckoutForm, OrderSummary, LoginForm, CustomUI, CustomButtons } from "../components/index.ts";
 import { useShopState, useAuthState } from "../store/zustStore.ts";
 import { sumPrices } from "../utils/priceUtils.ts";
 import { applyPromo } from "../api/checkout.ts";
@@ -35,8 +35,6 @@ export default function Checkout() {
 
     return (
         <main className="min-h-screen relative flex flex-col items-center justify-start gap-4 px-4">
-            <HeaderTools />
-
             <section className="w-full min-h-screen flex flex-col gap-6 py-6">
                 <CustomUI.MainHeader title="Checkout" />
 
@@ -77,8 +75,6 @@ export default function Checkout() {
                     </div>
                 )}
             </section>
-
-            <Footer />
         </main>
     );
 };

@@ -1,24 +1,7 @@
 import type { ReactNode } from "react";
 import { motion } from "framer-motion";
-import { HeaderTools, Footer, CustomUI } from "../components/index.ts";
+import { CustomUI } from "../components/index.ts";
 import { COMPANY, LEGAL_LAST_UPDATED } from "../constants/company.ts";
-
-/*
- * Earjar's privacy policy, written against POPIA (Protection of Personal
- * Information Act 4 of 2013).
- *
- * The claims below are deliberately matched to what the code actually does:
- * there is no analytics, no cookie, no localStorage and no form anywhere in
- * src/, so "we collect nothing" is true of the site itself. The two honest
- * exceptions are the hosting provider's request logs and the Google Fonts
- * import in index.css, and both are disclosed rather than glossed over - an
- * inaccurate POPIA notice is worse than a modest one.
- *
- * If you add accounts, a shop, analytics or a contact form, clauses 2 to 6
- * stop being true and must be rewritten.
- *
- * Not legal advice. Worth having a qualified reader check before launch.
- */
 
 type Clause = {
     heading: string;
@@ -85,11 +68,6 @@ const clauses: Clause[] = [
     {
         heading: "Complaints",
         body: "If you are unhappy with how we have handled your personal information, please raise it with us first - it is usually the quickest way to get the problem fixed. You are also entitled to take it straight to the Information Regulator, the body that enforces POPIA in South Africa.",
-        /*
-         * Sources disagree on the Regulator's current head office: its own site
-         * gives Woodmead North Office Park, while older notices still list JD
-         * House in Braamfontein. Confirm on inforegulator.org.za before launch.
-         */
         extra: (
             <div className="flex flex-col gap-1 text-sm text-umnyama/80 leading-relaxed">
                 <p>The Information Regulator (South Africa):</p>
@@ -143,8 +121,6 @@ const clauses: Clause[] = [
 export default function Privacy() {
     return (
         <main className="min-h-screen relative flex flex-col items-center justify-start gap-4 px-4">
-            <HeaderTools />
-
             <section className="w-full max-w-3xl flex flex-col gap-6 py-8">
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}
@@ -179,8 +155,6 @@ export default function Privacy() {
                     ))}
                 </div>
             </section>
-
-            <Footer />
         </main>
     );
 };

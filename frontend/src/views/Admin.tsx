@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { HeaderTools, Footer, LoginForm, AdminStats, AdminShopItems, AdminPromoCodes, AdminLicenseKeys, AdminInvites, AdminUsers, AdminLogs } from "../components/index.ts";
+import { LoginForm, AdminStats, AdminShopItems, AdminPromoCodes, AdminLicenseKeys, AdminInvites, AdminUsers, AdminLogs } from "../components/index.ts";
 import { Tabs } from "../components/admin/AdminUI.tsx";
 import { useAuthState, useShopState } from "../store/zustStore.ts";
 
@@ -18,8 +18,6 @@ export default function Admin() {
 
     return (
         <main className="min-h-screen relative flex flex-col items-center justify-start gap-4 px-4">
-            <HeaderTools />
-
             <section className="w-full min-h-screen flex flex-col gap-6 py-6">
                 {/* admin header row */}
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -58,8 +56,6 @@ export default function Admin() {
                     </>
                 )}
             </section>
-
-            <Footer />
         </main>
     );
 };

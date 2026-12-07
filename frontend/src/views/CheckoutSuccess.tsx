@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { CheckCircle, Download } from "lucide-react";
-import { HeaderTools, Footer, CustomButtons } from "../components/index.ts";
+import { CustomButtons } from "../components/index.ts";
 import { useShopState, useAuthState } from "../store/zustStore.ts";
 import { fetchOrder, fetchDownloadUrl } from "../api/checkout.ts";
 import type { Order } from "../types/checkoutTypes.ts";
@@ -50,8 +50,6 @@ export default function CheckoutSuccess() {
 
     return (
         <main className="min-h-screen relative flex flex-col items-center justify-start gap-4 px-4">
-            <HeaderTools />
-
             <section className="w-full min-h-screen flex flex-col items-center gap-4 py-16 text-center">
                 <CheckCircle size={40} className="text-lush" />
                 <h1 className="text-lg md:text-2xl font-light text-umnyama">Thank you for your order</h1>
@@ -97,8 +95,6 @@ export default function CheckoutSuccess() {
                     text="Back to the shop"
                 />
             </section>
-
-            <Footer />
         </main>
     );
 };

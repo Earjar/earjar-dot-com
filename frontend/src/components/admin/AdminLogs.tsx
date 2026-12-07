@@ -6,10 +6,13 @@ import { adminRequest } from "../../api/admin.ts";
 import { useAuthState } from "../../store/zustStore.ts";
 import { formatToLocalDateTime } from "../../utils/dateUtils.ts";
 import type { AdminLog } from "../../types/adminTypes.ts";
+import { useUIContext } from "../../context/UIContext.tsx";
 
 const levelClass = { info: "text-umnyama/60", warning: "text-amber-700", error: "text-red-700" };
 
 const AdminLogs = () => {
+    const { showLoading, dismissLoading } = useUIContext();
+
     const { token } = useAuthState();
     const [logs, setLogs] = useState<AdminLog[]>([]);
     const [action, setAction] = useState<string>("");
@@ -17,7 +20,8 @@ const AdminLogs = () => {
     const [filters, setFilters] = useState({ action: "", level: "" });
     const [result, setResult] = useState<{ success: boolean, message: string } | null>(null);
 
-    const load = useCallback(async () => {
+    const refresh = useCallback(async () => {
+        showLoading("Loading data");
         if (!token) return;
         const params = new URLSearchParams({ limit: "200" });
         if (filters.action) params.set("action", filters.action);
@@ -25,14 +29,16 @@ const AdminLogs = () => {
         const res = await adminRequest<AdminLog[]>("GET", `/logs?${params.toString()}`, token);
         if (res.success) setLogs(res.data ?? []);
         else setResult(res);
+
+        dismissLoading();
     }, [token, filters]);
 
     useEffect(() => {
-        load();
-    }, [load]);
+        refresh();
+    }, [refresh]);
 
     return (
-        <Panel title="System log" actions={<CustomButtons.Secondary onClick={load} title="Refresh" icon={<RefreshCw size={14} />} />}>
+        <Panel title="System log" actions={<CustomButtons.Secondary onClick={refresh} title="Refresh" icon={<RefreshCw size={14} />} />}>
             <div className="flex flex-wrap items-center gap-2">
                 <Input value={action} onChange={setAction} placeholder="Action, e.g. order.paid or request" />
                 <CustomButtons.Secondary onClick={() => setFilters((current) => ({ ...current, action: action.trim() }))} title="Search" text="Search" />

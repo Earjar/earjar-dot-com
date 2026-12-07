@@ -5,6 +5,9 @@ import { CustomButtons, CustomUI } from "../index.ts";
 import { useState } from "react";
 import { useUIContext } from "../../context/UIContext.tsx";
 import { makeRequest } from "../../api/client.ts";
+import { useAuthState } from "../../store/zustStore.ts";
+
+const shopIsLive = import.meta.env.VITE_SHOP_IS_LIVE as string === "true";
 
 const reveal = (delay = 0) => ({
     initial: { opacity: 0, y: 30 },
@@ -12,7 +15,7 @@ const reveal = (delay = 0) => ({
     transition: { duration: 0.7, delay, ease: [0.16, 1, 0.3, 1] as const },
 });
 
-export const HEADLINE_PLUGIN = {
+export const stogPlugin = {
     name: "STOG 1",
     tagline: "An octave synthesizer.",
     description:
@@ -37,6 +40,7 @@ type BETA_TEST_FORM = {
 
 // the plugin featured at the top of the home page
 const HeadlinePlugin = () => {
+    const { token, user } = useAuthState();
     const { isLoading, showLoading, dismissLoading, showError, showSuccess } = useUIContext();
 
     const navigate = useNavigate();
@@ -82,32 +86,43 @@ const HeadlinePlugin = () => {
         } finally {
             dismissLoading();
         }
-    }
+    };
 
     return (
         <section id="synths" className="w-full scroll-mt-4 grid grid-cols-1 lg:grid-cols-2 items-center gap-12 lg:gap-16 py-12 md:py-20">
             <motion.div {...reveal()} className="flex flex-col items-start gap-7">
                 <div className="flex flex-col items-start gap-3">
                     <span className="-rotate-2 rounded-md border-1 border-umnyama bg-ambers px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-umnyama">
-                        {HEADLINE_PLUGIN.formats} · {HEADLINE_PLUGIN.platforms}
+                        {stogPlugin.formats} · {stogPlugin.platforms}
                     </span>
-                    <h1 className="text-5xl md:text-7xl font-bold tracking-tight text-umnyama">{HEADLINE_PLUGIN.name}</h1>
-                    <p className="text-lg md:text-xl font-bold text-khala">{HEADLINE_PLUGIN.tagline}</p>
+                    <h1 className="text-5xl md:text-7xl font-bold tracking-tight text-umnyama">{stogPlugin.name}</h1>
+                    <p className="text-lg md:text-xl font-bold text-khala">{stogPlugin.tagline}</p>
                 </div>
 
-                <p className="max-w-md text-base leading-relaxed text-umnyama/75">{HEADLINE_PLUGIN.description}</p>
+                <p className="max-w-md text-base leading-relaxed text-umnyama/75">{stogPlugin.description}</p>
 
                 <div className="flex flex-col items-start gap-4">
-                    <CustomButtons.Primary onClick={() => navigate("/shop")} title={`View ${HEADLINE_PLUGIN.name} in the shop`} text="View in shop" icon={<ArrowRight size={18} />} />
-                    <CustomButtons.Secondary onClick={() => setFormOpen(true)} title={`Apply to beta test ${HEADLINE_PLUGIN.name}`} text="Apply for beta testing" />
+                    <CustomButtons.Primary
+                        disabled={isLoading || !shopIsLive}
+                        onClick={() => navigate("/shop")}
+                        title={`View ${stogPlugin.name} in the shop`}
+                        text="View in shop"
+                        icon={<ArrowRight size={18} />}
+                    />
+                    <CustomButtons.Secondary
+                        disabled={isLoading || !token || !user}
+                        onClick={() => setFormOpen(true)}
+                        title={`Apply to beta test ${stogPlugin.name}`}
+                        text="Apply for beta testing"
+                    />
                 </div>
             </motion.div>
 
             <motion.figure {...reveal(0.15)} className="flex flex-col gap-3">
                 <div className="rounded-md border-1 border-umnyama bg-ambers p-2 shadow-[4px_3px_0_0_var(--color-khala)]">
                     <img
-                        src={HEADLINE_PLUGIN.image}
-                        alt={HEADLINE_PLUGIN.imageAlt}
+                        src={stogPlugin.image}
+                        alt={stogPlugin.imageAlt}
                         draggable={false}
                         className="block w-full h-auto rounded-sm border border-umnyama/20 select-none"
                     />
@@ -144,8 +159,8 @@ const HeadlinePlugin = () => {
                     />
                 </div>
                 <div className="mt-4 flex items-center justify-end">
-                    <CustomButtons.Primary 
-                        disabled={isLoading}
+                    <CustomButtons.Primary
+                        disabled={isLoading || !token || !user}
                         onClick={submitForm}
                         title="Submit application"
                         text="Submit my application"

@@ -16,8 +16,6 @@ from classes.logger import CustomLogger
 from clients.redis_client import redis_client
 import os, ssl, json, time, uuid, uvicorn, asyncpg
 
-print(f"Railway injected PORT={os.getenv('PORT')}", flush=True)
-
 load_dotenv()
 
 custom_logger = CustomLogger()
@@ -102,7 +100,6 @@ async def log_request(request: Request, call_next):
                     "level": "error" if status_code >= 500 else "warning" if status_code >= 400 else "info",
                     "action": "request",
                     "user_id": getattr(request.state, "user_id", None),
-                    # railway sits in front of the app, so the client ip is the first x-forwarded-for entry
                     "ip": request.headers.get("x-forwarded-for", "").split(",")[0].strip() or (request.client.host if request.client else None),
                     "user_agent": (request.headers.get("user-agent") or "")[:512],
                     "details": {

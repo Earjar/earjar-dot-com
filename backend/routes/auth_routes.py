@@ -17,21 +17,18 @@ load_dotenv()
 
 SESSION_TTL_SECONDS = 60 * 60 * 24 * 30
 CODE_TTL_SECONDS = 60 * 10
-# wrong guesses allowed before the code is thrown away, a 6 digit code can't be brute forced in 5 tries
 MAX_CODE_ATTEMPTS = 5
 
 auth_route = APIRouter()
 
 @auth_route.post("/code")
 async def send_login_code(request: Request, payload: Dict[str, Any] = Body(...)):
-    """ payload: { email } emails a 6 digit sign in code. Works for new and existing users """
     db_pool: asyncpg.Pool = request.app.state.db_pool
     try:
         email = (payload.get("email") or "").strip().lower()
         if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
             raise HTTPException(status_code=400, detail="Please enter a valid email address")
 
-        # one code per minute per email, so the endpoint can't be used to spam someone's inbox
         if not await redis_client.set(f"login_cooldown:{email}", 1, ex=60, nx=True):
             raise HTTPException(status_code=429, detail="A code was just sent, please wait a minute before asking for another")
 

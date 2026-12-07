@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { CustomUI, CustomButtons } from "../index.ts";
 import { useAuthState } from "../../store/zustStore.ts";
+import { useUIContext } from "../../context/UIContext.tsx";
 
 interface LoginFormProps {
     onSignedIn?: () => void;
@@ -10,21 +11,28 @@ const LoginForm: React.FC<LoginFormProps> = ({ onSignedIn }) => {
     const [email, setEmail] = useState<string>("");
     const [code, setCode] = useState<string>("");
     const [codeSent, setCodeSent] = useState<boolean>(false);
-    const [loading, setLoading] = useState<boolean>(false);
+    const { isLoading, showLoading, dismissLoading } = useUIContext();
     const [result, setResult] = useState<{ success: boolean, message: string } | null>(null);
 
     const sendCode = async () => {
-        setLoading(true);
-        const res = await requestCode(email.trim());
-        setResult(res);
-        if (res.success) setCodeSent(true);
-        setLoading(false);
+        try {
+            showLoading("Sending code");
+            const res = await requestCode(email.trim());
+            setResult(res);
+            if (res.success) setCodeSent(true);
+        } finally {
+            dismissLoading();
+        }
     };
 
     const signIn = async () => {
-        setLoading(true);
-        const res = await verifyCode(email.trim(), code.trim());
-        setLoading(false);
+        let res;
+        try {
+            showLoading("Signing in");
+            res = await verifyCode(email.trim(), code.trim());
+        } finally {
+            dismissLoading();
+        }
         if (!res.success) {
             setResult({ success: false, message: res.message ?? "Could not sign in, please try again." });
             return;
@@ -47,10 +55,10 @@ const LoginForm: React.FC<LoginFormProps> = ({ onSignedIn }) => {
                     />
                     <div>
                         <CustomButtons.Safe
-                            disabled={!email.includes("@") || loading}
+                            disabled={!email.includes("@") || isLoading}
                             onClick={sendCode}
                             title="Email me a sign in code"
-                            text={loading ? "Sending..." : "Email me a code"}
+                            text={isLoading ? "Sending..." : "Email me a code"}
                         />
                     </div>
                 </>
@@ -66,10 +74,10 @@ const LoginForm: React.FC<LoginFormProps> = ({ onSignedIn }) => {
                     />
                     <div className="flex items-center gap-3">
                         <CustomButtons.Safe
-                            disabled={code.length !== 6 || loading}
+                            disabled={code.length !== 6 || isLoading}
                             onClick={signIn}
                             title="Sign in"
-                            text={loading ? "Signing in..." : "Sign in"}
+                            text={isLoading ? "Signing in..." : "Sign in"}
                         />
                         <button
                             onClick={() => { setCodeSent(false); setCode(""); setResult(null); }}

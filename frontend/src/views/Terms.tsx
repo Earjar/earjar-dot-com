@@ -1,28 +1,7 @@
 import type { ReactNode } from "react";
 import { motion } from "framer-motion";
-import { HeaderTools, Footer, CustomUI } from "../components/index.ts";
+import { CustomUI } from "../components/index.ts";
 import { COMPANY, LEGAL_LAST_UPDATED } from "../constants/company.ts";
-
-/*
- * Earjar's terms of use.
- *
- * Written for the site as it actually is today: a showcase. There is no cart,
- * no payment and no order code anywhere in src/, so these terms say plainly
- * that no sale is concluded here and that any price shown is indicative. That
- * also keeps the site clear of most of section 43 of the ECT Act, which bites
- * on suppliers who actually transact electronically.
- *
- * Before taking a single payment you will need to add: a physical address and
- * website URL (ECTA s43 disclosures this file deliberately omits), a payment
- * and security description, and real delivery/returns terms. Clause 12 is the
- * placeholder that points at that work.
- *
- * The liability clause is written to stay inside sections 48 and 51 of the
- * Consumer Protection Act, which is why the carve-out list exists - a blanket
- * exclusion is the thing most likely to be struck down.
- *
- * Not legal advice. Worth having a qualified reader check before launch.
- */
 
 type Clause = {
     heading: string;
@@ -137,8 +116,6 @@ const clauses: Clause[] = [
 export default function Terms() {
     return (
         <main className="min-h-screen relative flex flex-col items-center justify-start gap-4 px-4">
-            <HeaderTools />
-
             <section className="w-full max-w-3xl flex flex-col gap-6 py-8">
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}
@@ -173,8 +150,6 @@ export default function Terms() {
                     ))}
                 </div>
             </section>
-
-            <Footer />
         </main>
     );
 };

@@ -5,6 +5,8 @@ import { LogIn, LogOut } from "lucide-react";
 import { CustomUI, CustomButtons, CartModal, LoginForm } from "..";
 import { useAuthState } from "../../store/zustStore.ts";
 
+const shopIsLive = import.meta.env.VITE_SHOP_IS_LIVE as string === "true";
+
 const HeaderTools = () => {
     const navigate = useNavigate();
     const location = window.location.pathname;
@@ -14,7 +16,7 @@ const HeaderTools = () => {
 
     const links = [
         { id: 1, label: "Home", action: () => navigate("/"), active: location === "/", locked: false },
-        { id: 2, label: "Shop", action: () => navigate("/shop"), active: location === "/shop", locked: false },
+        { id: 2, label: "Shop", action: () => navigate("/shop"), active: location === "/shop", locked: false || !shopIsLive },
         { id: 2, label: "Admin", action: () => navigate("/admin"), active: location === "/admin", disabled: !user?.isAdmin, locked: !user?.isAdmin, },
     ];
 
@@ -28,7 +30,7 @@ const HeaderTools = () => {
             >
                 {/* Top bar */}
                 <div className="w-full flex items-center justify-between">
-                    <div className="w-25 h-10 md:w-45 md:h-10 mr-0 md:mr-6">
+                    <div className="w-25 h-10 md:w-45 md:h-15 mr-0 md:mr-6">
                         <img src="/images/logo-wide.png" className="w-full h-full" />
                     </div>
 

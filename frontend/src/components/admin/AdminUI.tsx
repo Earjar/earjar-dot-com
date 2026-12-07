@@ -23,7 +23,7 @@ interface TabsProps<T extends string> {
     onChange: (tab: T) => void;
 };
 export const Tabs = <T extends string,>({ tabs, active, onChange }: TabsProps<T>) => (
-    <nav role="tablist" className="flex flex-wrap gap-1 border border-nguni/10 bg-white/70 rounded-md p-1">
+    <nav role="tablist" className="flex flex-wrap gap-1 p-1">
         {tabs.map((tab) => (
             <button
                 key={tab}

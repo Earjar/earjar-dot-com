@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { XCircle } from "lucide-react";
-import { HeaderTools, Footer, CustomButtons } from "../components/index.ts";
+import { CustomButtons } from "../components/index.ts";
 
 export default function CheckoutCancelled() {
     const navigate = useNavigate();
@@ -8,8 +8,6 @@ export default function CheckoutCancelled() {
     // the cart is left untouched so the user can try again
     return (
         <main className="min-h-screen relative flex flex-col items-center justify-start gap-4 px-4">
-            <HeaderTools />
-
             <section className="w-full min-h-screen flex flex-col items-center gap-4 py-16 text-center">
                 <XCircle size={40} className="text-umnyama/40" />
                 <h1 className="text-lg md:text-2xl font-light text-umnyama">Payment cancelled</h1>
@@ -29,8 +27,6 @@ export default function CheckoutCancelled() {
                     />
                 </div>
             </section>
-
-            <Footer />
         </main>
     );
 };

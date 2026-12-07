@@ -1,6 +1,5 @@
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
-import { CustomUI } from "..";
 import type { SocialLink } from "../../types/socialTypes";
 import { COMPANY } from "../../constants/company.ts";
 
@@ -54,30 +53,26 @@ const Footer = () => {
                         <Link to="/privacy" className={linkClass}>Privacy Policy</Link>
                         <Link to="/terms" className={linkClass}>Terms of Use</Link>
                     </div>
-                </div>
 
-                <CustomUI.FaintLightSeperator />
-
-                {/* legal bar */}
-                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-                    <div className="flex flex-col gap-1">
-                        <p className="text-xs text-bone/90">
-                            &copy; {year} {COMPANY.legalName}. All rights reserved.
-                        </p>
-                        <p className="text-xs text-bone">
-                            Registration No. {COMPANY.registrationNumber}
-                            {COMPANY.vatNumber && ` · VAT No. ${COMPANY.vatNumber}`}
-                        </p>
+                    <div className="flex flex-col gap-3">
+                        <h2 className={headingClass}>Registration</h2>
+                        <div className="flex flex-col gap-1">
+                            <p className="text-xs text-chalk/90">
+                                &copy; {year} {COMPANY.legalName}. All rights reserved.
+                            </p>
+                            <p className="text-xs text-chalk">
+                                Registration No. {COMPANY.registrationNumber}
+                                {COMPANY.vatNumber && ` · VAT No. ${COMPANY.vatNumber}`}
+                            </p>
+                        </div>
                     </div>
 
-                    <p className="text-xs text-bone flex items-center">
-                        Made in South Africa
-                        <img
-                            src="/images/logo.png"
-                            alt="Earjar"
-                            className="w-10 h-10 object-contain"
-                        />
-                    </p>
+                    <div className="flex flex-col gap-3">
+                        <h2 className={headingClass}>More about us</h2>
+                        <p className="text-xs text-chalk">
+                            Proudly Mzansi Made
+                        </p>
+                    </div>
                 </div>
             </div>
         </motion.footer>
