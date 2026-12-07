@@ -8,6 +8,7 @@ from routes.health import health_route
 from routes.shop_routes import shop_route
 from routes.auth_routes import auth_route
 from routes.admin_routes import admin_route
+from routes.user_routes import user_route
 from db.table_utils import system_log
 from db.table_utils.setup import create_tables
 from dotenv import load_dotenv
@@ -29,11 +30,6 @@ DB_HOST = os.getenv("DB_HOST")
 DB_PORT = int(os.getenv("DB_PORT", 5432))
 
 class TiDBConnection(asyncpg.Connection):
-    """
-    asyncpg resets each connection before returning it to the pool, and part of that
-    reset is `CLOSE ALL`, which TiDB's PostgreSQL layer rejects with
-    FeatureNotSupportedError. Every other reset statement works, so keep those.
-    """
     def get_reset_query(self) -> str:
         return "\n".join(
             line for line in super().get_reset_query().splitlines()
@@ -133,6 +129,7 @@ app.include_router(payment_route, prefix="/payment")
 app.include_router(shop_route, prefix="/shop")
 app.include_router(auth_route, prefix="/auth")
 app.include_router(admin_route, prefix="/admin")
+app.include_router(user_route, prefix="/user")
 
 if __name__ == "__main__":
     uvicorn.run(

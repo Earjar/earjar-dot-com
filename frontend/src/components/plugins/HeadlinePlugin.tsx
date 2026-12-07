@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { CustomButtons, CustomUI } from "../index.ts";
 import { useState } from "react";
+import { useUIContext } from "../../context/UIContext.tsx";
+import { makeRequest } from "../../api/client.ts";
 
 const reveal = (delay = 0) => ({
     initial: { opacity: 0, y: 30 },
@@ -10,23 +12,7 @@ const reveal = (delay = 0) => ({
     transition: { duration: 0.7, delay, ease: [0.16, 1, 0.3, 1] as const },
 });
 
-export type HeadlinePluginData = {
-    name: string;
-    tagline: string;
-    description: string;
-    // small pill above the title
-    badge: string;
-    formats: string;
-    platforms: string;
-    version: string;
-    // a static screenshot of the plugin, served from /public
-    image: string;
-    imageAlt: string;
-    caption: string;
-    betaApplyUrl: string;
-};
-// edit this to change the plugin featured on the home page
-export const HEADLINE_PLUGIN: HeadlinePluginData = {
+export const HEADLINE_PLUGIN = {
     name: "STOG 1",
     tagline: "An octave synthesizer.",
     description:
@@ -51,12 +37,15 @@ type BETA_TEST_FORM = {
 
 // the plugin featured at the top of the home page
 const HeadlinePlugin = () => {
+    const { isLoading, showLoading, dismissLoading, showError, showSuccess } = useUIContext();
+
     const navigate = useNavigate();
+
     const [formOpen, setFormOpen] = useState<boolean>(false);
     const [betaTestForm, setBetaTestForm] = useState<BETA_TEST_FORM>({
         fullName: "",
         email: "",
-        testerType: "",
+        testerType: "None",
         productToTest: "stog"
     });
     const dropDownOptions = [
@@ -65,7 +54,7 @@ const HeadlinePlugin = () => {
         { id: 3, label: "Sound Designer", action: () => setBetaTestForm(prev => ({ ...prev, testerType: "Sound Designer" })) },
         { id: 4, label: "Hobbyist", action: () => setBetaTestForm(prev => ({ ...prev, testerType: "Hobbyist" })) }
     ];
-    
+
     const editForm = (e: React.ChangeEvent<HTMLInputElement>) => {
         const id = e.target.id;
         const value = e.target.value;
@@ -75,7 +64,26 @@ const HeadlinePlugin = () => {
             [id]: value
         }));
     };
-    
+
+    const submitForm = async () => {
+        try {
+            showLoading("Submitting application");
+            const formData = new FormData();
+
+            formData.append("full_name", betaTestForm.fullName);
+            formData.append("email", betaTestForm.email);
+            formData.append("tester_type", betaTestForm.testerType);
+            formData.append("product_to_test", betaTestForm.productToTest);
+
+            const res = await makeRequest("POST", "/user/beta-testing", formData);
+            if (!res.success) return showError(res.message);
+            showSuccess(res.message);
+
+        } finally {
+            dismissLoading();
+        }
+    }
+
     return (
         <section id="synths" className="w-full scroll-mt-4 grid grid-cols-1 lg:grid-cols-2 items-center gap-12 lg:gap-16 py-12 md:py-20">
             <motion.div {...reveal()} className="flex flex-col items-start gap-7">
@@ -107,7 +115,7 @@ const HeadlinePlugin = () => {
             </motion.figure>
 
             <CustomUI.PopupModalC title="Become a beta tester" isVisible={formOpen} setVisible={setFormOpen}>
-                <div className="">
+                <div className="grid grid-cols items-start gap-2">
                     <CustomUI.TextInput
                         id="fullName"
                         value={betaTestForm.fullName}
@@ -120,15 +128,27 @@ const HeadlinePlugin = () => {
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => editForm(e)}
                         placeholder="Enter email"
                     />
-                    <CustomUI.Dropdown
-                        label="Choose tester type"
-                        options={dropDownOptions}
-                    />
+                    <span className="flex flex-col gap-1">
+                        <span className="text-sm">Tester type</span>
+                        <CustomUI.Dropdown
+                            label={betaTestForm.testerType ?? "None"}
+                            options={dropDownOptions}
+                        />
+                    </span>
                     <CustomUI.TextInput
+                        disabled={true}
                         id="productToTest"
                         value={betaTestForm.productToTest}
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => editForm(e)}
                         placeholder="Enter product to test"
+                    />
+                </div>
+                <div className="mt-4 flex items-center justify-end">
+                    <CustomButtons.Primary 
+                        disabled={isLoading}
+                        onClick={submitForm}
+                        title="Submit application"
+                        text="Submit my application"
                     />
                 </div>
             </CustomUI.PopupModalC>

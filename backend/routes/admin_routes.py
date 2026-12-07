@@ -20,11 +20,9 @@ from utils.license_utils import generate_license_key
 load_dotenv()
 
 CLIENT_ORIGINS = json.loads(os.getenv("CLIENT_ORIGINS", "[]"))
-# links in invite emails go to the first origin, so list the live site first in production
 FRONTEND_URL = CLIENT_ORIGINS[0]
 DISCORD_INVITE_URL = os.getenv("DISCORD_INVITE_URL", "")
 
-# every route here needs an admin session, use the "Authorize" button on /docs to call them
 admin_route = APIRouter(dependencies=[Depends(require_admin)])
 
 @admin_route.get("/users")
