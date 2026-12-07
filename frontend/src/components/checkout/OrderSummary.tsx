@@ -100,7 +100,7 @@ const OrderSummary: React.FC<OrderSummaryProps> = ({ items, subtotal, discount, 
                             disabled={code.trim().length === 0 || applying}
                             onClick={apply}
                             title="Apply promo code"
-                            className="px-4 py-2 border border-umnyama/15 rounded-md text-sm text-umnyama disabled:text-umnyama/40 disabled:cursor-not-allowed"
+                            className="px-4 py-2 border-1 border-umnyama shadow-[3px_3px_0_0_var(--color-umnyama)] rounded-lg bg-white text-sm text-umnyama disabled:text-umnyama/40 disabled:shadow-none disabled:cursor-not-allowed"
                         >
                             {applying ? "Applying..." : "Apply"}
                         </button>

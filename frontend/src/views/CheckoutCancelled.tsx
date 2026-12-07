@@ -21,7 +21,7 @@ export default function CheckoutCancelled() {
                         title="Return to checkout"
                         text="Return to checkout"
                     />
-                    <CustomButtons.Default
+                    <CustomButtons.Secondary
                         disabled={false}
                         onClick={() => navigate("/shop")}
                         title="Keep shopping"

@@ -71,7 +71,7 @@ const AdminLicenseKeys = () => {
                         label: "Status",
                         render: (key) => key.revoked_at
                             ? <span className="text-red-700">Revoked</span>
-                            : <CustomButtons.Default onClick={() => revoke(key)} title="Revoke key" text="Active, revoke" />
+                            : <CustomButtons.Secondary onClick={() => revoke(key)} title="Revoke key" text="Active, revoke" />
                     }
                 ]}
             />

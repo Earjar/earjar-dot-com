@@ -95,7 +95,7 @@ const AdminPromoCodes = () => {
                     {
                         label: "Active",
                         render: (code) => (
-                            <CustomButtons.Default
+                            <CustomButtons.Secondary
                                 onClick={() => toggleActive(code)}
                                 title={code.active ? "Disable code" : "Enable code"}
                                 text={code.active ? "Yes, disable" : "No, enable"}

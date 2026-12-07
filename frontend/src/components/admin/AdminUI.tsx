@@ -17,6 +17,27 @@ export const Panel: React.FC<PanelProps> = ({ title, actions, children }) => (
     </section>
 );
 
+interface TabsProps<T extends string> {
+    tabs: readonly T[];
+    active: T;
+    onChange: (tab: T) => void;
+};
+export const Tabs = <T extends string,>({ tabs, active, onChange }: TabsProps<T>) => (
+    <nav role="tablist" className="flex flex-wrap gap-1 border border-nguni/10 bg-white/70 rounded-md p-1">
+        {tabs.map((tab) => (
+            <button
+                key={tab}
+                role="tab"
+                aria-selected={tab === active}
+                onClick={() => onChange(tab)}
+                className={`px-3 py-1.5 text-xs rounded-lg border-1 border-umnyama shadow-[2px_2px_0_0_var(--color-umnyama)] transition-colors ${tab === active ? "bg-nguni text-white" : "bg-white text-umnyama/70 hover:bg-bone"}`}
+            >
+                {tab}
+            </button>
+        ))}
+    </nav>
+);
+
 interface InputProps {
     value: string;
     onChange: (value: string) => void;

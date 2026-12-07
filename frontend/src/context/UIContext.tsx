@@ -266,14 +266,14 @@ const ConfirmBanner: React.FC<{
                         <div className="flex items-center justify-end gap-3">
                             <button
                                 onClick={() => onResponse(false)}
-                                className="px-4 py-2 bg-red-500 text-white text-sm rounded-xs"
+                                className="px-4 py-2 bg-red-500 text-white text-sm rounded-lg border-1 border-umnyama shadow-[3px_3px_0_0_var(--color-umnyama)]"
                             >
                                 {options.cancelText || "Cancel"}
                             </button>
 
                             <button
                                 onClick={() => onResponse(true)}
-                                className="px-4 py-2 bg-green-500 text-white text-sm rounded-xs"
+                                className="px-4 py-2 bg-green-500 text-white text-sm rounded-lg border-1 border-umnyama shadow-[3px_3px_0_0_var(--color-umnyama)]"
                             >
                                 {options.confirmText || "Confirm"}
                             </button>
@@ -344,14 +344,14 @@ const RealTimeConfirmBanner: React.FC<{
                         <div className="flex justify-end gap-3">
                             <button
                                 onClick={() => onResponse(false)}
-                                className="bg-red-500 text-white text-sm rounded-xs"
+                                className="px-4 py-2 bg-red-500 text-white text-sm rounded-lg border-1 border-umnyama shadow-[3px_3px_0_0_var(--color-umnyama)]"
                             >
                                 {options.cancelText || "Decline"}
                             </button>
 
                             <button
                                 onClick={() => onResponse(true)}
-                                className="bg-green-500 text-white text-sm rounded-xs"
+                                className="px-4 py-2 bg-green-500 text-white text-sm rounded-lg border-1 border-umnyama shadow-[3px_3px_0_0_var(--color-umnyama)]"
                             >
                                 {options.confirmText || "Confirm"}
                             </button>

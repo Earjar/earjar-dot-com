@@ -21,15 +21,15 @@ const HeaderTools = () => {
     return (
         <div className="w-full rounded-xs text-bone relative">
             <motion.header
-                className="w-full flex flex-col md:flex-row md:items-center md:justify-between"
+                className="w-full flex flex-col md:flex-row md:items-center md:justify-between mb-2"
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
             >
                 {/* Top bar */}
                 <div className="w-full flex items-center justify-between">
-                    <div className="w-22 h-15 mr-0 md:mr-6">
-                        <img src="/images/logo.png" className="w-full h-full" />
+                    <div className="w-25 h-10 md:w-45 md:h-10 mr-0 md:mr-6">
+                        <img src="/images/logo-wide.png" className="w-full h-full" />
                     </div>
 
                     {/* navigation */}

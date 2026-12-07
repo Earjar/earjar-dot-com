@@ -4,7 +4,7 @@ export { default as Footer } from "./navigation/Footer.tsx";
 
 // synths
 export { default as PluginsShopSection } from "./plugins/PluginsShopSection.tsx";
-export { default as PluginsHomeSection } from "./plugins/PluginsHomeSection.tsx";
+export { default as HeadlinePlugin } from "./plugins/HeadlinePlugin.tsx";
 
 // cart
 export { default as CartModal } from "./cart/CartModal.tsx";

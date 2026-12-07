@@ -42,7 +42,7 @@ const AdminStats = () => {
     }, [load]);
 
     return (
-        <Panel title="Overview" actions={<CustomButtons.Default onClick={load} title="Refresh" icon={<RefreshCw size={14} />} />}>
+        <Panel title="Overview" actions={<CustomButtons.Secondary onClick={load} title="Refresh" icon={<RefreshCw size={14} />} />}>
             <Message result={result} />
             {stats && (
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">

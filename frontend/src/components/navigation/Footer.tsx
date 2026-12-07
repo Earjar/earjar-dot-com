@@ -9,8 +9,7 @@ const Footer = () => {
 
     const socials: SocialLink[] = [
         { id: 1, label: "Github", linkTo: "https://github.com/Earjar", icon: "/images/github.png" },
-        { id: 2, label: "Linkedin", linkTo: "https://www.linkedin.com/company/144578070", icon: "/images/linkedin.png" },
-        { id: 3, label: "NPM", linkTo: "https://www.npmjs.com/~earjar", icon: "/images/npm.png" },
+        { id: 2, label: "Linkedin", linkTo: "https://www.linkedin.com/company/145494226", icon: "/images/linkedin.png" }
     ];
 
     const headingClass = "text-[10px] uppercase tracking-[0.3em] text-bone/60";
@@ -26,13 +25,6 @@ const Footer = () => {
         >
             <div className="mx-auto w-full max-w-6xl flex flex-col gap-10 px-4 py-12">
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-10 md:gap-8">
-                    {/* explore */}
-                    <nav className="flex flex-col gap-3" aria-label="Footer">
-                        <h2 className={headingClass}>Explore</h2>
-                        <Link to="/" className={linkClass}>Home</Link>
-                        <a href="#synths" className={linkClass}>Synths &amp; drum machines</a>
-                    </nav>
-
                     {/* connect */}
                     <div className="flex flex-col gap-3">
                         <h2 className={headingClass}>Connect</h2>

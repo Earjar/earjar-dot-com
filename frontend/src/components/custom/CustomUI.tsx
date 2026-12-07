@@ -80,18 +80,6 @@ export const TextInput: React.FC<InputProps> = ({ id, type = "text", autoComplet
 };
 
 // cards
-interface CardProps {
-    price?: string;
-    name: string;
-    tagline: string;
-    description?: string;
-    tags?: any;
-    cover: any;
-    warn?: boolean;
-    actionDisabled?: boolean;
-    actionTitle: string;
-    action: any;
-};
 export const Tags: React.FC<{ label: string, value: string }> = ({ label, value }) => {
     return (
         <span>
@@ -99,71 +87,6 @@ export const Tags: React.FC<{ label: string, value: string }> = ({ label, value 
             <dd className="text-xs text-umnyama">{value}</dd>
         </span>
     );
-};
-export const LargeCard: React.FC<CardProps> = ({ price, name, tagline, description, tags, cover, actionTitle, action }) => {
-    return (
-        <section className="w-full flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-            <motion.div className={`md:col-span-2 flex flex-col gap-2 `}>
-                <span className="text-md font-light text-umnyama/55">
-                    <span className="text-md text-umnyama/60 font-bold">{price}</span>
-                    <h2 className="text-md text-umnyama font-bold">{name}</h2>
-                </span>
-
-                <p className="text-xs text-umnyama/70">{tagline}</p>
-
-                <p className="text-xs text-umnyama/70">{description}</p>
-
-                <dl className="">
-                    {tags}
-                </dl>
-                <CustomButtons.Safe
-                    disabled={false}
-                    onClick={action}
-                    title={actionTitle}
-                    text={actionTitle}
-                />
-            </motion.div>
-            {cover}
-
-        </section>
-    )
-};
-export const SmallCard: React.FC<CardProps> = ({ price, name, tagline, description, tags, cover, warn, actionDisabled = false, actionTitle, action }) => {
-    return (
-        <section className="w-full flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-            <motion.div className={`md:col-span-2 flex flex-col gap-2 `}>
-                <span className="text-md font-light text-umnyama/55">
-                    <span className="text-md text-umnyama/60 font-bold">{price}</span>
-                    <h2 className="text-md text-umnyama font-bold">{name}</h2>
-                </span>
-
-                <p className="text-xs text-umnyama/70">{tagline}</p>
-
-                <p className="text-xs text-umnyama/70">{description}</p>
-
-                <dl>
-                    {tags}
-                </dl>
-                {warn ? (
-                    <CustomButtons.Warn
-                        disabled={false}
-                        onClick={action}
-                        title={actionTitle}
-                        text={actionTitle}
-                    />
-                ) : (
-                    <CustomButtons.Safe
-                        disabled={actionDisabled}
-                        onClick={action}
-                        title={actionTitle}
-                        text={actionTitle}
-                    />
-                )}
-            </motion.div>
-            {cover}
-
-        </section>
-    )
 };
 
 // popups
@@ -242,7 +165,6 @@ export const PopupModalTR: React.FC<PopupModalProps> = ({ title, isVisible, setV
 interface DropdownProps {
     label: string;
     options: any;
-
 };
 export const Dropdown: React.FC<DropdownProps> = ({ label, options }) => {
     const [open, setOpen] = useState<boolean>(false);

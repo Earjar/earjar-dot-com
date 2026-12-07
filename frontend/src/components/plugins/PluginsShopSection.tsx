@@ -1,14 +1,14 @@
 import { useEffect } from "react";
 import { motion } from "framer-motion";
-import { CustomUI } from "../index.ts";
+import { CustomUI, CustomButtons } from "../index.ts";
 import { useShopState } from "../../store/zustStore.ts";
-import { type Plugin, type ShopItem, toShopItem } from "../../types/shopTypes.ts";
+import { type Plugin, toShopItem } from "../../types/shopTypes.ts";
 import { formatZAR } from "../../utils/priceUtils.ts";
 
 const reveal = {
-    initial: { opacity: 0, y: 50 },
+    initial: { opacity: 0, y: 30 },
     whileInView: { opacity: 1, y: 0 },
-    viewport: { once: true, amount: 0.5 },
+    viewport: { once: true, amount: 0.2 },
     transition: { duration: 0.7, ease: [0.16, 1, 0.3, 1] as const },
 };
 
@@ -20,56 +20,77 @@ const PluginsShopSection = () => {
         fetchShopItems();
     }, [fetchShopItems]);
 
-    const isAddedToCart = (id: string) => {
-        return shopItems.some((item) => item.id === id);
-    };
+    const isAddedToCart = (id: string) => shopItems.some((item) => item.id === id);
 
     return (
-        <section id="synths" className="pl-4 w-full flex flex-col scroll-mt-4 gap-8">
-            <div className="flex flex-col gap-1">
-                <CustomUI.MainHeader title="Plugins & Vst's" />
-            </div>
+        <section id="synths" className="w-full scroll-mt-4 flex flex-col gap-10 py-8 md:py-12">
+            <header className="flex flex-col items-start gap-3 max-w-2xl">
+                <span className="rounded-md border-1 border-umnyama bg-ambers px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-umnyama">
+                    Shop
+                </span>
+                <p className="text-sm leading-relaxed text-umnyama/70">Our full range of audio plugins, music software and more...</p>
+            </header>
+
             {pluginsLoading && plugins.length === 0 && <p className="text-sm text-umnyama/70">Loading plugins...</p>}
-            {pluginsError && <p className="text-sm text-umnyama/70">{pluginsError}</p>}
-            <PluginShopListItems plugins={plugins} addShopItem={addShopItem} removeShopItem={removeShopItem} isAddedToCart={isAddedToCart}/>
+            {pluginsError && <p className="text-sm text-red-700">{pluginsError}</p>}
+
+            <motion.div {...reveal} className="grid grid-cols-1 md:grid-cols-2 gap-8 items-stretch">
+                {plugins.map((plugin) => {
+                    const inCart = isAddedToCart(plugin.id);
+                    return (
+                        <PluginShopCard
+                            key={plugin.id}
+                            plugin={plugin}
+                            inCart={inCart}
+                            toggleCart={() => inCart ? removeShopItem(toShopItem(plugin)) : addShopItem(toShopItem(plugin))}
+                        />
+                    );
+                })}
+            </motion.div>
         </section>
-    )
+    );
 };
 export default PluginsShopSection;
 
-interface PluginShopListProps
-{ plugins: Plugin[], addShopItem: (payload: ShopItem) => void, removeShopItem: (payload: ShopItem) => void, isAddedToCart: (id: string) => boolean };
+interface PluginShopCardProps { plugin: Plugin, inCart: boolean, toggleCart: () => void };
+export const PluginShopCard: React.FC<PluginShopCardProps> = ({ plugin, inCart, toggleCart }) => (
+    <article className="flex flex-col overflow-hidden rounded-2xl border-1 border-umnyama bg-white shadow-[6px_6px_0_0_var(--color-umnyama)]">
+        <div className="aspect-[16/10] border-b-2 border-umnyama bg-bone">
+            <img src={plugin.cover ?? "/images/placeholder.png"} alt={`${plugin.name} interface`} className="h-full w-full object-cover" />
+        </div>
 
-export const PluginShopListItems: React.FC<PluginShopListProps> = ({ plugins, addShopItem, removeShopItem, isAddedToCart }) => (
-    <motion.div {...reveal} className="grid grid-cols-1 gap-8">
-        {plugins.length > 0 && plugins.map((plugin: Plugin) => (
-            <CustomUI.SmallCard
-                key={plugin.id}
-                price={plugin.price === null ? "License Required" : formatZAR(plugin.price)}
-                name={plugin.name}
-                tagline={plugin.tagline}
-                description={plugin.description}
-                tags={
-                    <section>
-                        {plugin.specs.map((spec) => (
-                            <div key={spec.type} className="border-t border-umnyama/15 pt-2 grid grid-cols-2 gap-x-4 gap-y-3 pt-2">
-                                <CustomUI.Tags label="Type" value={spec.type} />
-                                <CustomUI.Tags label="Presets" value={spec.presets} />
-                                <CustomUI.Tags label="Voices" value={spec.voices} />
-                                <CustomUI.Tags label="Synthesis" value={spec.synthesis} />
-                            </div>
-                        ))}
-                    </section>
-                }
-                warn={isAddedToCart(plugin.id)}
-                // license-only plugins can't be bought through the cart
-                actionDisabled={plugin.price === null}
-                actionTitle={plugin.price === null ? "License required" : !isAddedToCart(plugin.id) ? "Add to cart" : "Remove from cart"}
-                action={!isAddedToCart(plugin.id) ? () => addShopItem(toShopItem(plugin)) : () => removeShopItem(toShopItem(plugin))}
-                cover={
-                    <img src={plugin.cover} className="w-100 h-60 shadow-xs shadow-gray-600 rounded-lg" />
-                }
-            />
-        ))}
-    </motion.div>
+        <div className="flex flex-1 flex-col gap-4 p-5">
+            <div className="flex items-start justify-between gap-3">
+                <div className="flex flex-col gap-1">
+                    <h2 className="text-xl font-bold text-umnyama">{plugin.name}</h2>
+                    <p className="text-xs font-bold text-khala">{plugin.tagline}</p>
+                </div>
+                <span className="shrink-0 rounded-md border-1 border-umnyama bg-ambers px-2 py-0.5 text-xs font-bold text-umnyama">
+                    {plugin.price === null ? "License only" : formatZAR(plugin.price)}
+                </span>
+            </div>
+
+            <p className="text-sm leading-relaxed text-umnyama/70">{plugin.description}</p>
+
+            {plugin.specs.map((spec) => (
+                <dl key={spec.type} className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-umnyama/15 pt-4">
+                    <CustomUI.Tags label="Type" value={spec.type} />
+                    <CustomUI.Tags label="Presets" value={spec.presets} />
+                    <CustomUI.Tags label="Voices" value={spec.voices} />
+                    <CustomUI.Tags label="Synthesis" value={spec.synthesis} />
+                </dl>
+            ))}
+
+            {/* license-only plugins can't be bought through the cart */}
+            <div className="mt-auto pt-2">
+                {plugin.price === null ? (
+                    <CustomButtons.Primary wide disabled onClick={() => {}} title="This plugin needs a license" text="License required" />
+                ) : inCart ? (
+                    <CustomButtons.Secondary wide onClick={toggleCart} title={`Remove ${plugin.name} from cart`} text="Remove from cart" />
+                ) : (
+                    <CustomButtons.Primary wide onClick={toggleCart} title={`Add ${plugin.name} to cart`} text="Add to cart" />
+                )}
+            </div>
+        </div>
+    </article>
 );

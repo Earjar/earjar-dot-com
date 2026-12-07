@@ -32,10 +32,10 @@ const AdminLogs = () => {
     }, [load]);
 
     return (
-        <Panel title="System log" actions={<CustomButtons.Default onClick={load} title="Refresh" icon={<RefreshCw size={14} />} />}>
+        <Panel title="System log" actions={<CustomButtons.Secondary onClick={load} title="Refresh" icon={<RefreshCw size={14} />} />}>
             <div className="flex flex-wrap items-center gap-2">
                 <Input value={action} onChange={setAction} placeholder="Action, e.g. order.paid or request" />
-                <CustomButtons.Default onClick={() => setFilters((current) => ({ ...current, action: action.trim() }))} title="Search" text="Search" />
+                <CustomButtons.Secondary onClick={() => setFilters((current) => ({ ...current, action: action.trim() }))} title="Search" text="Search" />
                 <Select
                     value={filters.level}
                     onChange={(level) => setFilters((current) => ({ ...current, level }))}

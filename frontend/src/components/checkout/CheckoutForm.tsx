@@ -70,7 +70,7 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ items, total, promoCode, go
             <div className="flex items-center gap-3">
                 <button
                     onClick={goBack}
-                    className="px-6 py-2.5 border border-umnyama/20 rounded-md text-sm font-semibold text-umnyama hover:bg-umnyama/5"
+                    className="px-6 py-2.5 border-1 border-umnyama shadow-[3px_3px_0_0_var(--color-umnyama)] rounded-lg bg-white text-sm font-semibold text-umnyama hover:bg-bone"
                 >
                     Back
                 </button>
@@ -78,7 +78,7 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ items, total, promoCode, go
                     disabled={submitting}
                     onClick={confirmPayment}
                     title="Confirm order"
-                    className="px-6 py-2.5 rounded-md text-sm font-semibold text-chalk bg-lush hover:bg-lush/90 disabled:bg-lush/40 disabled:cursor-not-allowed"
+                    className="px-6 py-2.5 border-1 border-umnyama shadow-[3px_3px_0_0_var(--color-umnyama)] rounded-lg text-sm font-semibold text-chalk bg-lush hover:bg-lush/90 disabled:bg-lush/40 disabled:shadow-none disabled:cursor-not-allowed"
                 >
                     {submitting ? "Placing your order..." : total === 0 ? "Get it free" : `Confirm Payment ${formatZAR(total)}`}
                 </button>

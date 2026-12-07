@@ -64,7 +64,7 @@ const AdminShopItems = () => {
                     {
                         label: "Available",
                         render: (plugin) => (
-                            <CustomButtons.Default
+                            <CustomButtons.Secondary
                                 onClick={() => toggleAvailable(plugin)}
                                 title={plugin.available ? "Hide from the shop" : "Show in the shop"}
                                 text={plugin.available ? "Yes, hide" : "No, show"}
