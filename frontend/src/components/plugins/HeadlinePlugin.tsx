@@ -17,7 +17,7 @@ const reveal = (delay = 0) => ({
 
 export const stogPlugin = {
     name: "STOG 1",
-    tagline: "An octave synthesizer.",
+    tagline: "An octave stacking synth.",
     description:
         "STOG 1 stacks warm oscillators an octave apart for big, rounded leads, pads and sub basses. " +
         "It comes with a preset browser, a full envelope, a filter, reverb and delay, and a pitch modulation wheel. " +
@@ -26,7 +26,8 @@ export const stogPlugin = {
     formats: "VST3 / AU",
     platforms: "Mac / Win",
     version: "Beta",
-    image: "/images/stog.png",
+    image: "/images/stog.webp",
+    video: "/video/stog-preview.mp4",
     imageAlt: "The STOG 1 synthesizer interface",
     caption: "STOG 1 interface",
     betaApplyUrl: ``,
@@ -49,9 +50,11 @@ const HeadlinePlugin = () => {
     const [betaTestForm, setBetaTestForm] = useState<BETA_TEST_FORM>({
         fullName: "",
         email: "",
-        testerType: "None",
+        testerType: "",
         productToTest: "stog"
     });
+    const canSubmit = betaTestForm.fullName && betaTestForm.email && betaTestForm.testerType;
+
     const dropDownOptions = [
         { id: 1, label: "Producer", action: () => setBetaTestForm(prev => ({ ...prev, testerType: "Producer" })) },
         { id: 2, label: "Engineer", action: () => setBetaTestForm(prev => ({ ...prev, testerType: "Engineer" })) },
@@ -70,6 +73,10 @@ const HeadlinePlugin = () => {
     };
 
     const submitForm = async () => {
+        if (!betaTestForm.fullName) return showError("Please enter fullname!");
+        if (!betaTestForm.email) return showError("Please enter email!");
+        if (!betaTestForm.testerType) return showError("Please choose what tester type you are!");
+
         try {
             showLoading("Submitting application");
             const formData = new FormData();
@@ -92,9 +99,7 @@ const HeadlinePlugin = () => {
         <section id="synths" className="w-full scroll-mt-4 grid grid-cols-1 lg:grid-cols-2 items-center gap-12 lg:gap-16 py-12 md:py-20">
             <motion.div {...reveal()} className="flex flex-col items-start gap-7">
                 <div className="flex flex-col items-start gap-3">
-                    <span className="-rotate-2 rounded-md border-1 border-umnyama bg-ambers px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-umnyama">
-                        {stogPlugin.formats} · {stogPlugin.platforms}
-                    </span>
+                    <CustomUI.NotificationTag text={`${stogPlugin.formats} · ${stogPlugin.platforms}`} />
                     <h1 className="text-5xl md:text-7xl font-bold tracking-tight text-umnyama">{stogPlugin.name}</h1>
                     <p className="text-lg md:text-xl font-bold text-khala">{stogPlugin.tagline}</p>
                 </div>
@@ -118,6 +123,7 @@ const HeadlinePlugin = () => {
                 </div>
             </motion.div>
 
+            {/* Preview */}
             <motion.figure {...reveal(0.15)} className="flex flex-col gap-3">
                 <div className="rounded-md border-1 border-umnyama bg-ambers p-2 shadow-[4px_3px_0_0_var(--color-khala)]">
                     <img
@@ -126,9 +132,13 @@ const HeadlinePlugin = () => {
                         draggable={false}
                         className="block w-full h-auto rounded-sm border border-umnyama/20 select-none"
                     />
+                    {/* <video className="w-full" controls>
+                        <source src={stogPlugin.video} type="video/mp4"></source>
+                    </video> */}
                 </div>
             </motion.figure>
 
+            {/* application form */}
             <CustomUI.PopupModalC title="Become a beta tester" isVisible={formOpen} setVisible={setFormOpen}>
                 <div className="grid grid-cols items-start gap-2">
                     <CustomUI.TextInput
@@ -143,10 +153,10 @@ const HeadlinePlugin = () => {
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => editForm(e)}
                         placeholder="Enter email"
                     />
-                    <span className="flex flex-col gap-1">
-                        <span className="text-sm">Tester type</span>
+                    <span className="flex items-center justify-between gap-1 border rounded-xs px-3 py-2 text-sm text-umnyama outline-none focus:ring-2 focus:ring-black">
+                        <span className="text-sm text-umnyama/60">Tester type</span>
                         <CustomUI.Dropdown
-                            label={betaTestForm.testerType ?? "None"}
+                            label={betaTestForm.testerType !== "" ? betaTestForm.testerType : "Please Choose"}
                             options={dropDownOptions}
                         />
                     </span>
@@ -160,7 +170,7 @@ const HeadlinePlugin = () => {
                 </div>
                 <div className="mt-4 flex items-center justify-end">
                     <CustomButtons.Primary
-                        disabled={isLoading || !token || !user}
+                        disabled={isLoading || !token || !user || !canSubmit}
                         onClick={submitForm}
                         title="Submit application"
                         text="Submit my application"

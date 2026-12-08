@@ -70,7 +70,7 @@ export const TextInput: React.FC<InputProps> = ({ id, type = "text", autoComplet
             id={id}
             type={type}
             autoComplete={autoComplete}
-            className="border rounded-md px-3 py-2 text-sm text-umnyama outline-none focus:ring-2 focus:ring-black"
+            className="border rounded-xs px-3 py-2 text-sm text-umnyama outline-none focus:ring-2 focus:ring-black disabled:text-ambers"
             disabled={disabled}
             onChange={onChange}
             value={value}
@@ -88,6 +88,11 @@ export const Tags: React.FC<{ label: string, value: string }> = ({ label, value 
         </span>
     );
 };
+export const NotificationTag: React.FC<{ text: string }> = ({ text }) => (
+    <span className="-rotate-2 rounded-md border-1 border-umnyama bg-ambers px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-umnyama">
+        {text}
+    </span>
+);
 
 // popups
 interface PopupModalProps {
@@ -168,12 +173,15 @@ interface DropdownProps {
 };
 export const Dropdown: React.FC<DropdownProps> = ({ label, options }) => {
     const [open, setOpen] = useState<boolean>(false);
-
+    const toggle = () => {
+        setOpen(!open);
+    };
+    
     return (
         <div className="relative inline-flex flex-col items-start">
             <button
                 className={`flex items-center justify-start gap-2 px-3 py-1.5 text-umnyama text-xs disabled:text-umnyama/30 disabled:line-through`}
-                onClick={() => setOpen(!open)}
+                onClick={toggle}
             >
                 {label}
                 <ChevronDown size={16} className={`transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
@@ -195,7 +203,10 @@ export const Dropdown: React.FC<DropdownProps> = ({ label, options }) => {
                             {options.map((item: any) => (
                                 <li key={item.id} role="none" className="hover:scale-105 transition-all duration-300 text-xs">
                                     <button
-                                        onClick={item.action}
+                                        onClick={() => {
+                                            item.action();
+                                            toggle();
+                                        }}
                                     >
                                         {item.label}
                                     </button>
