@@ -1,6 +1,7 @@
 import asyncio
 import json
 import os
+import re
 import secrets
 import traceback
 import asyncpg
@@ -42,7 +43,99 @@ async def fetch_users(request: Request):
             "message": "Failed to fetch users",
             "data": []
         }, status_code=500)
-        
+
+@admin_route.put("/users/{user_id}")
+async def update_user(request: Request, user_id: int, payload: Dict[str, Any] = Body(...)):
+    """ payload: any of name, email, is_admin, the rest are left unchanged """
+    db_pool: asyncpg.Pool = request.app.state.db_pool
+    try:
+        changes = {k: v for k, v in payload.items() if k in ("name", "email", "is_admin")}
+        if not changes:
+            raise HTTPException(status_code=400, detail="Nothing to update")
+
+        if "email" in changes:
+            changes["email"] = (changes["email"] or "").strip().lower()
+            if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", changes["email"]):
+                raise HTTPException(status_code=400, detail="Please enter a valid email address")
+
+        if "is_admin" in changes and not isinstance(changes["is_admin"], bool):
+            raise HTTPException(status_code=400, detail="is_admin must be true or false")
+
+        # stops an admin locking themselves out
+        if user_id == request.state.user_id and changes.get("is_admin") is False:
+            raise HTTPException(status_code=400, detail="You can't remove your own admin access")
+
+        if not await users.get(db_pool, {"id": user_id}):
+            raise HTTPException(status_code=404, detail="User not found")
+
+        try:
+            user = await users.update(db_pool, {**changes, "id": user_id})
+        except asyncpg.UniqueViolationError:
+            raise HTTPException(status_code=409, detail="Another user already has that email")
+
+        await system_log.insert(db_pool, {
+            "request_id": request.state.request_id, "action": "admin.user.updated", "user_id": request.state.user_id,
+            "entity_type": "user", "entity_id": user_id, "details": changes
+        })
+        return JSONResponse({
+            "success": True,
+            "message": "User updated",
+            "data": jsonable_encoder(user)
+        }, status_code=200)
+
+    except HTTPException:
+        raise
+
+    except Exception:
+        traceback.print_exc()
+        return JSONResponse({
+            "success": False,
+            "message": "Failed to update user",
+            "data": []
+        }, status_code=500)
+
+@admin_route.delete("/users/{user_id}")
+async def delete_user(request: Request, user_id: int):
+    """ only for users who own nothing, deleting a user would also delete their orders and license keys """
+    db_pool: asyncpg.Pool = request.app.state.db_pool
+    try:
+        if user_id == request.state.user_id:
+            raise HTTPException(status_code=400, detail="You can't delete your own account")
+
+        if not await users.get(db_pool, {"id": user_id}):
+            raise HTTPException(status_code=404, detail="User not found")
+
+        owned_orders = await orders.get(db_pool, {"user_id": user_id})
+        owned_keys = await license_keys.get(db_pool, {"user_id": user_id})
+        if owned_orders or owned_keys:
+            raise HTTPException(
+                status_code=409,
+                detail=f"This user has {len(owned_orders)} order(s) and {len(owned_keys)} license key(s), they can't be deleted"
+            )
+
+        user = await users.delete(db_pool, {"id": user_id})
+        await system_log.insert(db_pool, {
+            "request_id": request.state.request_id, "action": "admin.user.deleted", "user_id": request.state.user_id,
+            "entity_type": "user", "entity_id": user_id, "details": {"email": user["email"]}
+        })
+        return JSONResponse({
+            "success": True,
+            "message": "User deleted",
+            "data": jsonable_encoder(user)
+        }, status_code=200)
+
+    except HTTPException:
+        raise
+
+    except Exception:
+        traceback.print_exc()
+        return JSONResponse({
+            "success": False,
+            "message": "Failed to delete user",
+            "data": []
+        }, status_code=500)
+
+
 @admin_route.get("/stats")
 async def fetch_stats(request: Request):
     db_pool: asyncpg.Pool = request.app.state.db_pool
