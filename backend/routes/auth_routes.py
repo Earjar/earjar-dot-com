@@ -1,4 +1,5 @@
 import hmac
+import json
 import re
 import secrets
 import traceback
@@ -11,7 +12,7 @@ from dotenv import load_dotenv
 from db.table_utils import users, system_log
 from clients import resend_client
 from clients.redis_client import redis_client
-from utils.auth_utils import require_user, bearer
+from utils.auth_utils import require_user, bearer, clean_profile, public_user
 
 load_dotenv()
 
@@ -29,12 +30,24 @@ async def send_login_code(request: Request, payload: Dict[str, Any] = Body(...))
         if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
             raise HTTPException(status_code=400, detail="Please enter a valid email address")
 
+        # "login" needs an existing account, "register" needs a new email plus the profile details
+        register = payload.get("mode") == "register"
+        exists = bool(await users.get(db_pool, {"email": email}))
+        if register and exists:
+            raise HTTPException(status_code=409, detail="An account with that email already exists, please log in")
+        if not register and not exists:
+            raise HTTPException(status_code=404, detail="No account found for that email, please create one")
+        profile = clean_profile(payload.get("name"), payload.get("tester_type"), payload.get("daw")) if register else None
+
         if not await redis_client.set(f"login_cooldown:{email}", 1, ex=60, nx=True):
             raise HTTPException(status_code=429, detail="A code was just sent, please wait a minute before asking for another")
 
         code = f"{secrets.randbelow(1_000_000):06d}"
         await redis_client.set(f"login_code:{email}", code, ex=CODE_TTL_SECONDS)
         await redis_client.delete(f"login_attempts:{email}")
+        # held until the code is verified, the account is only created then
+        if profile:
+            await redis_client.set(f"register:{email}", json.dumps(profile), ex=CODE_TTL_SECONDS)
 
         try:
             await resend_client.send_email(
@@ -45,7 +58,7 @@ async def send_login_code(request: Request, payload: Dict[str, Any] = Body(...))
             )
         except Exception as exc:
             # let them retry straight away, the code never reached them
-            await redis_client.delete(f"login_cooldown:{email}", f"login_code:{email}")
+            await redis_client.delete(f"login_cooldown:{email}", f"login_code:{email}", f"register:{email}")
             await system_log.insert(db_pool, {
                 "request_id": request.state.request_id, "level": "error", "action": "email.failed",
                 "entity_type": "email", "entity_id": email, "details": {"type": "login_code", "error": str(exc)}
@@ -74,7 +87,7 @@ async def send_login_code(request: Request, payload: Dict[str, Any] = Body(...))
 
 @auth_route.post("/verify")
 async def verify_login_code(request: Request, payload: Dict[str, Any] = Body(...)):
-    """ payload: { email, code } signs the user in, creating their account on first sign in """
+    """ payload: { email, code } signs the user in, creating their account if they registered with /code """
     db_pool: asyncpg.Pool = request.app.state.db_pool
     try:
         email = (payload.get("email") or "").strip().lower()
@@ -95,10 +108,14 @@ async def verify_login_code(request: Request, payload: Dict[str, Any] = Body(...
                 detail="Too many wrong codes, please ask for a new one" if attempts >= MAX_CODE_ATTEMPTS else "That code is wrong or has expired"
             )
 
-        await redis_client.delete(f"login_code:{email}", f"login_attempts:{email}")
+        rows = await users.get(db_pool, {"email": email})
+        pending = None if rows else await redis_client.get(f"register:{email}")
+        await redis_client.delete(f"login_code:{email}", f"login_attempts:{email}", f"register:{email}")
+        if not rows and pending is None:
+            raise HTTPException(status_code=404, detail="No account found for that email, please create one")
 
-        is_new = not await users.get(db_pool, {"email": email})
-        user = await users.insert(db_pool, {"email": email})
+        is_new = not rows
+        user = rows[0] if rows else await users.insert(db_pool, {"email": email, **json.loads(pending)})
         user = await users.update(db_pool, {"id": user["id"], "last_login_at": datetime.now(timezone.utc)})
 
         token = secrets.token_urlsafe(32)
@@ -115,7 +132,7 @@ async def verify_login_code(request: Request, payload: Dict[str, Any] = Body(...
             "message": "Signed in",
             "data": {
                 "token": token,
-                "user": {"id": user["id"], "email": user["email"], "name": user["name"], "isAdmin": user["is_admin"]}
+                "user": public_user(user)
             }
         }, status_code=200)
 
@@ -135,7 +152,7 @@ async def get_me(user: dict = Depends(require_user)):
     return JSONResponse({
         "success": True,
         "message": "Fetched user",
-        "data": {"id": user["id"], "email": user["email"], "name": user["name"], "isAdmin": user["is_admin"]}
+        "data": public_user(user)
     }, status_code=200)
 
 @auth_route.post("/logout")

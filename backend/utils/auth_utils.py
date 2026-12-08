@@ -23,6 +23,22 @@ async def require_user(request: Request, credentials: HTTPAuthorizationCredentia
     request.state.user_id = rows[0]["id"]
     return rows[0]
 
+def clean_profile(name: str | None, tester_type: str | None, daw: str | None) -> dict:
+    """ trims and checks the profile fields asked for at sign up and on the beta form """
+    profile = {"name": (name or "").strip(), "tester_type": (tester_type or "").strip(), "daw": (daw or "").strip()}
+    if not all(profile.values()):
+        raise HTTPException(status_code=400, detail="Please fill in your name, what you are and your DAW")
+    if len(profile["name"]) > 128 or len(profile["tester_type"]) > 64 or len(profile["daw"]) > 64:
+        raise HTTPException(status_code=400, detail="One of your details is too long")
+    return profile
+
+def public_user(user: dict) -> dict:
+    """ the user fields sent to the frontend """
+    return {
+        "id": user["id"], "email": user["email"], "name": user["name"], "isAdmin": user["is_admin"],
+        "testerType": user["tester_type"], "daw": user["daw"]
+    }
+
 async def require_admin(user: dict = Depends(require_user)) -> dict:
     if not user["is_admin"]:
         raise HTTPException(status_code=403, detail="Admins only")

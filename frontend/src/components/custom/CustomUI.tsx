@@ -79,6 +79,55 @@ export const TextInput: React.FC<InputProps> = ({ id, type = "text", autoComplet
     );
 };
 
+interface SelectProps {
+    id?: string;
+    value: string;
+    options: string[];
+    onChange: React.ChangeEventHandler<HTMLSelectElement>;
+    placeholder?: string;
+};
+export const Select: React.FC<SelectProps> = ({ id, value, options, onChange, placeholder = "Please choose" }) => (
+    <select
+        id={id}
+        value={value}
+        onChange={onChange}
+        className={`border rounded-xs px-3 py-2 text-sm bg-transparent outline-none focus:ring-2 focus:ring-black ${value ? "text-umnyama" : "text-umnyama/50"}`}
+    >
+        <option value="" disabled>{placeholder}</option>
+        {options.map((option) => <option key={option} value={option} className="text-umnyama">{option}</option>)}
+    </select>
+);
+
+// forms
+interface MainFormProps {
+    tag?: string;
+    title: string;
+    subtitle?: string;
+    children: React.ReactNode;
+};
+// the card used for sign in, create account and the beta test form, fields go in as children
+export const MainForm: React.FC<MainFormProps> = ({ tag, title, subtitle, children }) => (
+    <motion.div
+        initial={{ opacity: 0, y: 30 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+        className="w-full max-w-md rounded-xl border-1 border-umnyama bg-chalk p-8 shadow-[6px_6px_0_0_var(--color-umnyama)]"
+    >
+        <div className="flex flex-col items-center gap-3 text-center mb-6">
+            {tag && <NotificationTag text={tag} />}
+            <h1 className="text-3xl font-bold tracking-tight text-umnyama">{title}</h1>
+            {subtitle && <p className="text-sm text-umnyama/60">{subtitle}</p>}
+        </div>
+        <div className="flex flex-col gap-5">{children}</div>
+    </motion.div>
+);
+export const FormField: React.FC<{ label: React.ReactNode, htmlFor?: string, children: React.ReactNode }> = ({ label, htmlFor, children }) => (
+    <div className="flex flex-col gap-2">
+        <label htmlFor={htmlFor} className="text-sm font-medium text-umnyama">{label}</label>
+        {children}
+    </div>
+);
+
 // cards
 export const Tags: React.FC<{ label: string, value: string }> = ({ label, value }) => {
     return (

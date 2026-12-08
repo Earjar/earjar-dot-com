@@ -49,10 +49,8 @@ export default function Checkout() {
                         />
                     </div>
                 ) : !user ? (
-                    <div className="flex flex-col items-start gap-3 max-w-md bg-white/70 border border-umnyama/10 rounded-md p-5">
-                        <h2 className="text-base font-bold text-umnyama">Sign in to check out</h2>
-                        <p className="text-sm text-umnyama/70">Your license keys are linked to your account so you can download your plugins again any time.</p>
-                        <LoginForm />
+                    <div className="flex justify-center">
+                        <LoginForm subtitle="Sign in to check out. Your license keys are linked to your account so you can download your plugins again any time." />
                     </div>
                 ) : (
                     // on mobile the summary comes first so the total is visible before the form

@@ -25,9 +25,8 @@ export default function Admin() {
                 </div>
 
                 {!user ? (
-                    <div className="flex flex-col items-start gap-3">
-                        <p className="text-sm text-umnyama/70">Sign in with your admin account.</p>
-                        <LoginForm />
+                    <div className="flex justify-center">
+                        <LoginForm subtitle="Sign in with your admin account" />
                     </div>
                 ) : !user.isAdmin ? (
                     <p className="text-sm text-umnyama/70">This account doesn't have admin access.</p>

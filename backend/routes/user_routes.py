@@ -4,11 +4,12 @@ import secrets
 import traceback
 import asyncpg
 from html import escape
-from fastapi import APIRouter, Form, Request
+from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import JSONResponse
 from dotenv import load_dotenv
 from clients import resend_client
-from db.table_utils import system_log
+from db.table_utils import system_log, users
+from utils.auth_utils import require_user, clean_profile
 
 load_dotenv()
 
@@ -23,15 +24,21 @@ user_route = APIRouter()
 async def submit_application(
     request: Request,
     full_name: str = Form(...),
-    email: str = Form(...),
     tester_type: str = Form(...),
+    daw: str = Form(...),
+    heard_about: str = Form(""),
     product_to_test: str = Form(...),
+    user: dict = Depends(require_user),
 ):
     db_pool: asyncpg.Pool = request.app.state.db_pool
+    profile = clean_profile(full_name, tester_type, daw)
+    email = user["email"]
     application = {
-        "Full name": full_name,
+        "Full name": profile["name"],
         "Email": email,
-        "Tester type": tester_type,
+        "Tester type": profile["tester_type"],
+        "DAW": profile["daw"],
+        "Heard about us from": heard_about.strip()[:500],
         "Product to test": product_to_test,
     }
     rows = "".join(
@@ -39,17 +46,35 @@ async def submit_application(
         for label, value in application.items()
     )
     try:
+        # edits made on the form are saved to their account
+        await users.update(db_pool, {"id": user["id"], **profile})
         await resend_client.send_email(
             ADMIN_EMAIL,
-            f"New beta testing application: {full_name}",
+            f"New beta testing application: {profile['name']}",
             "<h2>New beta testing application</h2>"
-            "<p>Someone applied to beta test through the form on the home page.</p>"
+            "<p>Someone applied to beta test through the form.</p>"
             f"<table>{rows}</table>"
         )
         await system_log.insert(db_pool, {
             "request_id": request.state.request_id, "action": "beta.application.sent", "user_id": getattr(request.state, "user_id", None),
-            "details": {"email": email, "tester_type": tester_type, "product_to_test": product_to_test}
+            "details": {"email": email, "tester_type": profile["tester_type"], "daw": profile["daw"], "product_to_test": product_to_test}
         })
+        # the application already reached the admin, so a failed confirmation is logged but not reported as a failed submit
+        try:
+            await resend_client.send_email(
+                email,
+                "We received your Earjar beta testing application",
+                f"<p>Hi {escape(profile['name'])},</p>"
+                "<p>Thanks for applying to beta test with Earjar. We've received your application and will be in touch by email.</p>"
+                "<p>Here's what you sent us:</p>"
+                f"<table>{rows}</table>"
+            )
+        except Exception as exc:
+            traceback.print_exc()
+            await system_log.insert(db_pool, {
+                "request_id": request.state.request_id, "level": "error", "action": "email.failed", "user_id": getattr(request.state, "user_id", None),
+                "details": {"type": "beta_application_confirmation", "to": email, "error": str(exc)}
+            })
         return JSONResponse({
             "success": True,
             "message": "Thanks for applying! We'll be in touch by email.",

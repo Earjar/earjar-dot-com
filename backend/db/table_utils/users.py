@@ -5,7 +5,7 @@ async def get(pool: asyncpg.Pool, data: Dict[str, Any]):
     try:
         rows = await pool.fetch(
             """
-            SELECT id, email, name, google_id, is_admin, last_login_at, created_at
+            SELECT id, email, name, tester_type, daw, google_id, is_admin, last_login_at, created_at
 
             FROM users
 
@@ -27,19 +27,23 @@ async def insert(pool: asyncpg.Pool, data: Dict[str, Any]):
     try:
         row = await pool.fetchrow(
             """
-            INSERT INTO users (email, name, google_id)
+            INSERT INTO users (email, name, google_id, tester_type, daw)
 
-            VALUES (LOWER(TRIM($1)), $2, $3)
+            VALUES (LOWER(TRIM($1)), $2, $3, $4, $5)
 
             ON CONFLICT (email) DO UPDATE SET
                 name = COALESCE(users.name, EXCLUDED.name),
-                google_id = COALESCE(users.google_id, EXCLUDED.google_id)
+                google_id = COALESCE(users.google_id, EXCLUDED.google_id),
+                tester_type = COALESCE(users.tester_type, EXCLUDED.tester_type),
+                daw = COALESCE(users.daw, EXCLUDED.daw)
 
-            RETURNING id, email, name, google_id, is_admin, last_login_at, created_at
+            RETURNING id, email, name, tester_type, daw, google_id, is_admin, last_login_at, created_at
             """,
             data.get("email"),
             data.get("name"),
-            data.get("google_id")
+            data.get("google_id"),
+            data.get("tester_type"),
+            data.get("daw")
         )
         if row is None:
             raise RuntimeError(f"Failed to insert user {data.get('email')}")
@@ -56,18 +60,22 @@ async def update(pool: asyncpg.Pool, data: Dict[str, Any]):
                 name = COALESCE($3, name),
                 google_id = COALESCE($4, google_id),
                 is_admin = COALESCE($5, is_admin),
-                last_login_at = COALESCE($6, last_login_at)
+                last_login_at = COALESCE($6, last_login_at),
+                tester_type = COALESCE($7, tester_type),
+                daw = COALESCE($8, daw)
 
             WHERE id = $1
 
-            RETURNING id, email, name, google_id, is_admin, last_login_at, created_at
+            RETURNING id, email, name, tester_type, daw, google_id, is_admin, last_login_at, created_at
             """,
             data.get("id"),
             data.get("email"),
             data.get("name"),
             data.get("google_id"),
             data.get("is_admin"),
-            data.get("last_login_at")
+            data.get("last_login_at"),
+            data.get("tester_type"),
+            data.get("daw")
         )
         if row is None:
             raise RuntimeError(f"User {data.get('id')} not found")

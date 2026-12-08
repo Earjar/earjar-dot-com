@@ -2,7 +2,7 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { LogIn, LogOut } from "lucide-react";
-import { CustomUI, CustomButtons, CartModal, LoginForm } from "..";
+import { CustomUI, CustomButtons, CartModal } from "..";
 import { useAuthState } from "../../store/zustStore.ts";
 
 const shopIsLive = import.meta.env.VITE_SHOP_IS_LIVE as string === "true";
@@ -11,12 +11,11 @@ const HeaderTools = () => {
     const navigate = useNavigate();
     const location = window.location.pathname;
     const [mobileOpen, setMobileOpen] = useState(false);
-    const [loginOpen, setLoginOpen] = useState(false);
     const { user, logout } = useAuthState();
 
     const links = [
         { id: 1, label: "Home", action: () => navigate("/"), active: location === "/", locked: false },
-        { id: 2, label: "Shop", action: () => navigate("/shop"), active: location === "/shop", locked: false || !shopIsLive },
+        { id: 2, label: "Shop", action: () => navigate("/shop"), active: location === "/shop", locked: !shopIsLive },
         { id: 2, label: "Admin", action: () => navigate("/admin"), active: location === "/admin", disabled: !user?.isAdmin, locked: !user?.isAdmin, },
     ];
 
@@ -64,7 +63,7 @@ const HeaderTools = () => {
                         ) : (
                             <CustomButtons.Default
                                 disabled={false}
-                                onClick={() => setLoginOpen(true)}
+                                onClick={() => navigate("/signin")}
                                 title="Login or create an account"
                                 text="Login"
                                 icon={<LogIn size={16} />}
@@ -108,13 +107,6 @@ const HeaderTools = () => {
 
             </motion.header>
             <CustomUI.DarkSeperator />
-
-            <CustomUI.PopupModalC title="Login" isVisible={loginOpen} setVisible={setLoginOpen}>
-                <div className="flex flex-col gap-3">
-                    <p className="text-sm text-umnyama/70">We'll email you a code to sign in. No account yet? One is created the first time you sign in.</p>
-                    <LoginForm onSignedIn={() => setLoginOpen(false)} />
-                </div>
-            </CustomUI.PopupModalC>
         </div>
     );
 };

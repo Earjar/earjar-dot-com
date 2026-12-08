@@ -9,8 +9,10 @@ export const useAuthState = create<AuthTypes.AuthProps>()(
         (set, get) => ({
             token: null,
             user: null,
-            requestCode: async (email: string) => {
-                const res = await makeRequest("POST", "/auth/code", { email });
+            requestCode: async (email: string, profile?: AuthTypes.Profile) => {
+                const res = await makeRequest("POST", "/auth/code", profile
+                    ? { email, mode: "register", name: profile.name, tester_type: profile.testerType, daw: profile.daw }
+                    : { email, mode: "login" });
                 return {
                     success: res.success,
                     message: typeof res.message === "string" ? res.message : res.success ? "Code sent" : "Could not send the code, please try again."

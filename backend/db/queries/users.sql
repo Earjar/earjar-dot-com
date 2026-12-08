@@ -4,6 +4,9 @@ CREATE TABLE IF NOT EXISTS users (
     -- stored lowercased by the table utils so lookups are case insensitive
     email VARCHAR(320) NOT NULL UNIQUE,
     name VARCHAR(128),
+    -- picked when creating an account, e.g. Producer, Sound Designer
+    tester_type VARCHAR(64),
+    daw VARCHAR(64),
     -- the "sub" claim of the Google ID token
     google_id VARCHAR(64) UNIQUE,
     -- set by hand: UPDATE users SET is_admin = TRUE WHERE email = '...'
@@ -11,3 +14,7 @@ CREATE TABLE IF NOT EXISTS users (
     last_login_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- adds the profile columns to databases created before they existed
+ALTER TABLE users ADD COLUMN IF NOT EXISTS tester_type VARCHAR(64);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS daw VARCHAR(64);
