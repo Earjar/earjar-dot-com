@@ -14,3 +14,6 @@ export const DAWS = [
     "Reason",
     "Other",
 ];
+
+// asked on the beta test form, keep in sync with OPERATING_SYSTEMS in backend/routes/user_routes.py
+export const OPERATING_SYSTEMS = ["macOS", "Windows", "Linux", "Other"];

@@ -5,6 +5,7 @@ export type User = {
     isAdmin: boolean;
     testerType: string | null;
     daw: string | null;
+    operatingSystem: string | null;
 };
 
 // asked for when creating an account

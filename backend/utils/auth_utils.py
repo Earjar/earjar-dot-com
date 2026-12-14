@@ -36,7 +36,7 @@ def public_user(user: dict) -> dict:
     """ the user fields sent to the frontend """
     return {
         "id": user["id"], "email": user["email"], "name": user["name"], "isAdmin": user["is_admin"],
-        "testerType": user["tester_type"], "daw": user["daw"]
+        "testerType": user["tester_type"], "daw": user["daw"], "operatingSystem": user["operating_system"]
     }
 
 async def require_admin(user: dict = Depends(require_user)) -> dict:
