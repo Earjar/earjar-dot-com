@@ -26,6 +26,8 @@ DB_USERNAME = os.getenv("DB_USERNAME")
 DB_PASSWORD = os.getenv("DB_PASSWORD")
 DB_HOST = os.getenv("DB_HOST")
 DB_PORT = int(os.getenv("DB_PORT", 5432))
+# TLS stays on unless DB_SSL is explicitly "false", e.g. for a local Postgres container
+DB_SSL = os.getenv("DB_SSL", "true").strip().lower() != "false"
 
 class TiDBConnection(asyncpg.Connection):
     def get_reset_query(self) -> str:
@@ -50,7 +52,7 @@ async def lifespan(app: FastAPI):
             max_size=5,
             # TiDB Cloud requires TLS; a default context also verifies the server's certificate.
             # asyncpg autocommits any statement run outside an explicit transaction.
-            ssl=ssl.create_default_context(),
+            ssl=ssl.create_default_context() if DB_SSL else False,
             connection_class=TiDBConnection,
         )
         custom_logger.info("DB pool created successfully.")
