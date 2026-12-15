@@ -5,7 +5,7 @@ import { stogPlugin } from "../components/plugins/HeadlinePlugin.tsx";
 import { useUIContext } from "../context/UIContext.tsx";
 import { makeRequest } from "../api/client.ts";
 import { useAuthState } from "../store/zustStore.ts";
-import { TESTER_TYPES, DAWS } from "../constants/profile.ts";
+import { TESTER_TYPES, DAWS, OPERATING_SYSTEMS } from "../constants/profile.ts";
 
 // filled in from the user's account, changes made here are saved back to it
 const BetaTestRegister = () => {
@@ -16,10 +16,11 @@ const BetaTestRegister = () => {
         fullName: user?.name ?? "",
         testerType: user?.testerType ?? "",
         daw: user?.daw ?? "",
+        operatingSystem: user?.operatingSystem ?? "",
         heardAbout: "",
         productToTest: "stog"
     });
-    const canSubmit = form.fullName.trim() && form.testerType && form.daw;
+    const canSubmit = form.fullName.trim() && form.testerType && form.daw && form.operatingSystem;
 
     if (!user) return <Navigate to="/signin" state={{ from: "/beta-test-register" }} replace />;
 
@@ -36,6 +37,7 @@ const BetaTestRegister = () => {
             formData.append("full_name", form.fullName.trim());
             formData.append("tester_type", form.testerType);
             formData.append("daw", form.daw);
+            formData.append("operating_system", form.operatingSystem);
             formData.append("heard_about", form.heardAbout.trim());
             formData.append("product_to_test", form.productToTest);
 
@@ -70,6 +72,10 @@ const BetaTestRegister = () => {
 
                 <CustomUI.FormField label="Your DAW" htmlFor="daw">
                     <CustomUI.Select id="daw" value={form.daw} options={DAWS} onChange={edit} />
+                </CustomUI.FormField>
+
+                <CustomUI.FormField label="Operating system" htmlFor="operatingSystem">
+                    <CustomUI.Select id="operatingSystem" value={form.operatingSystem} options={OPERATING_SYSTEMS} onChange={edit} />
                 </CustomUI.FormField>
 
                 <CustomUI.FormField label={`How did you hear about ${stogPlugin.name}? (optional)`} htmlFor="heardAbout">

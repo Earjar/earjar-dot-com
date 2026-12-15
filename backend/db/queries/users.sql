@@ -7,6 +7,8 @@ CREATE TABLE IF NOT EXISTS users (
     -- picked when creating an account, e.g. Producer, Sound Designer
     tester_type VARCHAR(64),
     daw VARCHAR(64),
+    -- picked on the beta test form, e.g. macOS, Windows
+    operating_system VARCHAR(32),
     -- the "sub" claim of the Google ID token
     google_id VARCHAR(64) UNIQUE,
     -- set by hand: UPDATE users SET is_admin = TRUE WHERE email = '...'
@@ -18,3 +20,4 @@ CREATE TABLE IF NOT EXISTS users (
 -- adds the profile columns to databases created before they existed
 ALTER TABLE users ADD COLUMN IF NOT EXISTS tester_type VARCHAR(64);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS daw VARCHAR(64);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS operating_system VARCHAR(32);

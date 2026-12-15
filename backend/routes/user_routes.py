@@ -4,7 +4,7 @@ import secrets
 import traceback
 import asyncpg
 from html import escape
-from fastapi import APIRouter, Depends, Form, Request
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import JSONResponse
 from dotenv import load_dotenv
 from clients import resend_client
@@ -17,6 +17,8 @@ CLIENT_ORIGINS = json.loads(os.getenv("CLIENT_ORIGINS", "[]"))
 FRONTEND_URL = CLIENT_ORIGINS[0]
 DISCORD_INVITE_URL = os.getenv("DISCORD_INVITE_URL", "")
 ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "")
+# keep in sync with OPERATING_SYSTEMS in frontend/src/constants/profile.ts
+OPERATING_SYSTEMS = ["macOS", "Windows", "Linux", "Other"]
 
 user_route = APIRouter()
 
@@ -26,18 +28,23 @@ async def submit_application(
     full_name: str = Form(...),
     tester_type: str = Form(...),
     daw: str = Form(...),
+    operating_system: str = Form(...),
     heard_about: str = Form(""),
     product_to_test: str = Form(...),
     user: dict = Depends(require_user),
 ):
     db_pool: asyncpg.Pool = request.app.state.db_pool
     profile = clean_profile(full_name, tester_type, daw)
+    operating_system = operating_system.strip()
+    if operating_system not in OPERATING_SYSTEMS:
+        raise HTTPException(status_code=400, detail="Please pick the operating system you use")
     email = user["email"]
     application = {
         "Full name": profile["name"],
         "Email": email,
         "Tester type": profile["tester_type"],
         "DAW": profile["daw"],
+        "Operating system": operating_system,
         "Heard about us from": heard_about.strip()[:500],
         "Product to test": product_to_test,
     }
@@ -47,7 +54,7 @@ async def submit_application(
     )
     try:
         # edits made on the form are saved to their account
-        await users.update(db_pool, {"id": user["id"], **profile})
+        await users.update(db_pool, {"id": user["id"], **profile, "operating_system": operating_system})
         await resend_client.send_email(
             ADMIN_EMAIL,
             f"New beta testing application: {profile['name']}",
@@ -57,7 +64,7 @@ async def submit_application(
         )
         await system_log.insert(db_pool, {
             "request_id": request.state.request_id, "action": "beta.application.sent", "user_id": getattr(request.state, "user_id", None),
-            "details": {"email": email, "tester_type": profile["tester_type"], "daw": profile["daw"], "product_to_test": product_to_test}
+            "details": {"email": email, "tester_type": profile["tester_type"], "daw": profile["daw"], "operating_system": operating_system, "product_to_test": product_to_test}
         })
         # the application already reached the admin, so a failed confirmation is logged but not reported as a failed submit
         try:
