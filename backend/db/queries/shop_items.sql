@@ -11,6 +11,8 @@ CREATE TABLE IF NOT EXISTS shop_items (
     -- price in cents (ZAR); NULL means the item isn't for sale yet (shown as Coming soon)
     price_cents INTEGER CHECK (price_cents IS NULL OR price_cents >= 0),
     available BOOLEAN NOT NULL DEFAULT FALSE,
+    -- Moonbase buy link that "Complete checkout" sends the buyer to
+    moonbase_url VARCHAR(512),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

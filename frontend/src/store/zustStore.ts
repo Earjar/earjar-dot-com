@@ -50,11 +50,8 @@ export const useShopState = create<ShopTypes.ShopProps>()(
     persist(
         (set, get) => ({
             shopItems: [],
-            addShopItem: (payload: ShopTypes.ShopItem) => set((state) => ({
-                shopItems: state.shopItems.some((item) => item.id === payload.id)
-                    ? state.shopItems
-                    : [...state.shopItems, payload]
-            })),
+            // each plugin has its own Moonbase buy link, so the cart holds one plugin and adding replaces it
+            addShopItem: (payload: ShopTypes.ShopItem) => set(() => ({ shopItems: [payload] })),
             removeShopItem: (payload: ShopTypes.ShopItem) => set((state) => ({
                 shopItems: state.shopItems.filter((item) => item.id !== payload.id)
             })),

@@ -1,26 +1,30 @@
 import asyncio
+import base64
+import html
 import json
-import os
 import re
 import traceback
 import asyncpg
 from typing import Any, Dict
-from fastapi import APIRouter, Body, Depends, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse
 from fastapi.encoders import jsonable_encoder
-from dotenv import load_dotenv
 from clients import resend_client
 from clients.cloud_fare_client import upload_file, BUCKET_NAME
 from db.table_utils import users, shop_items, system_log
 from utils.auth_utils import require_admin
 
-load_dotenv()
-
-CLIENT_ORIGINS = json.loads(os.getenv("CLIENT_ORIGINS", "[]"))
-FRONTEND_URL = CLIENT_ORIGINS[0]
-DISCORD_INVITE_URL = os.getenv("DISCORD_INVITE_URL", "")
+# the invite image is embedded in every email, Resend allows 40MB per email after base64
+INVITE_IMAGE_MAX_BYTES = 5 * 1024 * 1024
+INVITE_IMAGE_CID = "invite-image"
 
 admin_route = APIRouter(dependencies=[Depends(require_admin)])
+
+def check_moonbase_url(payload: Dict[str, Any]) -> None:
+    """ checkout sends buyers straight to this link, so only a full https link is accepted """
+    url = payload.get("moonbaseUrl")
+    if url is not None and not re.fullmatch(r"https://\S+", str(url)):
+        raise HTTPException(status_code=400, detail="The Moonbase link must be a full https:// link")
 
 @admin_route.get("/users")
 async def fetch_users(request: Request):
@@ -146,9 +150,10 @@ async def fetch_stats(request: Request):
 
 @admin_route.post("/shop-items")
 async def create_shop_item(request: Request, payload: Dict[str, Any] = Body(...)):
-    """ payload: { id, name, tagline, description, specs, price (cents), available } """
+    """ payload: { id, name, tagline, description, specs, price (cents), available, moonbaseUrl } """
     db_pool: asyncpg.Pool = request.app.state.db_pool
     try:
+        check_moonbase_url(payload)
         item = await shop_items.insert(db_pool, payload)
         await system_log.insert(db_pool, {
             "request_id": request.state.request_id, "action": "admin.shop_item.created", "user_id": request.state.user_id,
@@ -159,6 +164,9 @@ async def create_shop_item(request: Request, payload: Dict[str, Any] = Body(...)
             "message": "Shop item created",
             "data": item
         }, status_code=200)
+
+    except HTTPException:
+        raise
 
     except Exception:
         traceback.print_exc()
@@ -173,6 +181,7 @@ async def update_shop_item(request: Request, shop_item_id: str, payload: Dict[st
     """ payload: any of the create fields, the rest are left unchanged. Set available to false to hide an item """
     db_pool: asyncpg.Pool = request.app.state.db_pool
     try:
+        check_moonbase_url(payload)
         item = await shop_items.update(db_pool, {**payload, "id": shop_item_id})
         await system_log.insert(db_pool, {
             "request_id": request.state.request_id, "action": "admin.shop_item.updated", "user_id": request.state.user_id,
@@ -183,6 +192,9 @@ async def update_shop_item(request: Request, shop_item_id: str, payload: Dict[st
             "message": "Shop item updated",
             "data": item
         }, status_code=200)
+
+    except HTTPException:
+        raise
 
     except Exception:
         traceback.print_exc()
@@ -251,23 +263,53 @@ async def upload_shop_item_file(request: Request, shop_item_id: str, file: Uploa
         }, status_code=500)
 
 @admin_route.post("/invites")
-async def send_invites(request: Request, payload: Dict[str, Any] = Body(...)):
+async def send_invites(
+    request: Request,
+    emails: str = Form(...),
+    subject: str = Form(...),
+    body: str = Form(...),
+    links: str = Form("[]"),
+    image: UploadFile | None = File(None)
+):
     """
-    payload: { emails: [...], shop_item_id, poster_url? }
-    each email gets the poster, a link to the shop and the discord invite
+    multipart form: emails (JSON list), subject, body (plain text, blank lines start a new paragraph),
+    links (JSON list of { label, url }), image (optional file, shown inline at the top)
     """
     db_pool: asyncpg.Pool = request.app.state.db_pool
     try:
+        try:
+            email_list = [str(email).strip() for email in json.loads(emails) if "@" in str(email)]
+            link_list = [{"label": str(link["label"]).strip(), "url": str(link["url"]).strip()} for link in json.loads(links)]
+        except (ValueError, TypeError, KeyError):
+            raise HTTPException(status_code=400, detail="Emails and links must be valid lists")
+        if not email_list:
+            raise HTTPException(status_code=400, detail="Add at least one email address")
+        if not subject.strip() or not body.strip():
+            raise HTTPException(status_code=400, detail="Subject and body are required")
+        if any(not link["label"] or not re.fullmatch(r"https?://\S+", link["url"]) for link in link_list):
+            raise HTTPException(status_code=400, detail="Every link needs text and a full http(s):// URL")
+
+        attachments = None
+        if image is not None and image.filename:
+            if not (image.content_type or "").startswith("image/"):
+                raise HTTPException(status_code=400, detail="The image must be an image file")
+            content = await image.read()
+            if len(content) > INVITE_IMAGE_MAX_BYTES:
+                raise HTTPException(status_code=400, detail="The image must be 5MB or smaller")
+            attachments = [{"filename": image.filename, "content": base64.b64encode(content).decode(), "content_id": INVITE_IMAGE_CID}]
+
+        # everything typed is escaped, so it shows as written and can't break the email
+        paragraphs = [part.strip() for part in re.split(r"\n\s*\n", body.strip()) if part.strip()]
+        email_html = (
+            (f"<img src='cid:{INVITE_IMAGE_CID}' alt='' style='max-width:100%'/>" if attachments else "")
+            + "".join(f"<p>{html.escape(part).replace(chr(10), '<br/>')}</p>" for part in paragraphs)
+            + "".join(f"<p><a href='{html.escape(link['url'], quote=True)}'>{html.escape(link['label'])}</a></p>" for link in link_list)
+        )
+
         sent, failed = [], []
-        for email in payload.get("emails", []):
+        for email in email_list:
             try:
-                await resend_client.send_email(
-                    email,
-                    "You're invited to Earjar",
-                    (f"<img src='{payload['poster_url']}' alt='' style='max-width:100%'/>" if payload.get("poster_url") else "")
-                    + f"<p>Check out the shop at <a href='{FRONTEND_URL}/shop'>earjar</a>.</p>"
-                    + (f"<p>Join the community on <a href='{DISCORD_INVITE_URL}'>Discord</a>.</p>" if DISCORD_INVITE_URL else "")
-                )
+                await resend_client.send_email(email, subject.strip(), email_html, attachments)
                 sent.append(email)
             except Exception as exc:
                 failed.append(email)
@@ -277,13 +319,16 @@ async def send_invites(request: Request, payload: Dict[str, Any] = Body(...)):
                 })
         await system_log.insert(db_pool, {
             "request_id": request.state.request_id, "action": "admin.invites.sent", "user_id": request.state.user_id,
-            "details": {"sent": sent, "failed": failed, "shop_item_id": payload.get("shop_item_id")}
+            "details": {"sent": sent, "failed": failed, "subject": subject.strip()}
         })
         return JSONResponse({
             "success": True,
             "message": f"Sent {len(sent)} invite(s), {len(failed)} failed",
             "data": {"sent": sent, "failed": failed}
         }, status_code=200)
+
+    except HTTPException:
+        raise
 
     except Exception:
         traceback.print_exc()

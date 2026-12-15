@@ -2,31 +2,37 @@ import { useState } from "react";
 import { ChevronLeft, Lock } from "lucide-react";
 import { formatZAR } from "../../utils/priceUtils.ts";
 import { useAuthState, useShopState } from "../../store/zustStore.ts";
-
-// purchases happen on Moonbase, this is the store or product page the user is sent to
-const MOONBASE_CHECKOUT_URL = import.meta.env.VITE_MOONBASE_CHECKOUT_URL as string | undefined;
+import { useUIContext } from "../../context/useUIContext.ts";
 
 interface CheckoutFormProps {
+    itemId: string;
     total: number;
     goBack: () => void;
 };
 
-const CheckoutForm: React.FC<CheckoutFormProps> = ({ total, goBack }) => {
+const CheckoutForm: React.FC<CheckoutFormProps> = ({ itemId, total, goBack }) => {
     const { user, logout } = useAuthState();
-    const { clearShopItems } = useShopState();
+    const { clearShopItems, fetchShopItems } = useShopState();
+    const { showLoading, dismissLoading } = useUIContext();
     const [submitting, setSubmitting] = useState<boolean>(false);
     const [error, setError] = useState<string>("");
 
-    const completeCheckout = () => {
-        if (!MOONBASE_CHECKOUT_URL) {
+    const completeCheckout = async () => {
+        setSubmitting(true);
+        setError("");
+        // the cart is saved in the browser, so fetch the item again for its current Moonbase link
+        showLoading("Taking you to checkout");
+        await fetchShopItems();
+        dismissLoading();
+        const plugin = useShopState.getState().plugins.find((item) => item.id === itemId);
+        if (!plugin?.available || !plugin.moonbaseUrl) {
+            setSubmitting(false);
             setError("Checkout isn't available right now, please try again later.");
             return;
         }
-        setSubmitting(true);
-        setError("");
         // the purchase is completed on Moonbase, so the cart is done here
         clearShopItems();
-        window.location.assign(MOONBASE_CHECKOUT_URL);
+        window.location.assign(plugin.moonbaseUrl);
     };
 
     return (

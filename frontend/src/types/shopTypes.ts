@@ -15,6 +15,8 @@ export type Plugin = {
     // price in cents (ZAR), null when the plugin isn't for sale yet
     price: number | null;
     available: boolean;
+    // Moonbase buy link that "Complete checkout" sends the buyer to
+    moonbaseUrl: string | null;
 };
 
 export type ShopItem = {

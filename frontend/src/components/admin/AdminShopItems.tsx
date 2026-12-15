@@ -3,10 +3,11 @@ import { CustomButtons } from "../index.ts";
 import { Panel, Input, Select, FileInput, Message, Table } from "./AdminUI.tsx";
 import { adminRequest } from "../../api/admin.ts";
 import { useAuthState, useShopState } from "../../store/zustStore.ts";
+import { useUIContext } from "../../context/useUIContext.ts";
 import { formatZAR } from "../../utils/priceUtils.ts";
 import type { Plugin } from "../../types/shopTypes.ts";
 
-const emptyItem = { id: "", name: "", tagline: "", description: "", price: "", type: "", voices: "", presets: "", synthesis: "" };
+const emptyItem = { id: "", name: "", tagline: "", description: "", price: "", type: "", voices: "", presets: "", synthesis: "", moonbaseUrl: "" };
 
 const AdminShopItems = () => {
     const { token } = useAuthState();
@@ -14,6 +15,9 @@ const AdminShopItems = () => {
     const [item, setItem] = useState(emptyItem);
     const [upload, setUpload] = useState<{ itemId: string, file: File | null }>({ itemId: "", file: null });
     const [result, setResult] = useState<{ success: boolean, message: string } | null>(null);
+    // Moonbase links being edited in the table, keyed by item id
+    const [links, setLinks] = useState<Record<string, string>>({});
+    const { showLoading, dismissLoading } = useUIContext();
 
     const field = (key: keyof typeof emptyItem) => (value: string) => setItem((current) => ({ ...current, [key]: value }));
 
@@ -27,7 +31,8 @@ const AdminShopItems = () => {
             // entered in rands, stored in cents
             price: Math.round(parseFloat(item.price || "0") * 100),
             specs: [{ type: item.type, voices: item.voices, presets: item.presets, synthesis: item.synthesis }],
-            available: false
+            available: false,
+            moonbaseUrl: item.moonbaseUrl.trim() || null
         });
         setResult(res);
         if (res.success) {
@@ -40,6 +45,22 @@ const AdminShopItems = () => {
         if (!token) return;
         setResult(await adminRequest("PUT", `/shop-items/${plugin.id}`, token, { available: !plugin.available }));
         fetchShopItems();
+    };
+
+    const saveLink = async (plugin: Plugin) => {
+        if (!token) return;
+        showLoading("Saving link");
+        const res = await adminRequest("PUT", `/shop-items/${plugin.id}`, token, { moonbaseUrl: (links[plugin.id] ?? "").trim() });
+        dismissLoading();
+        setResult(res);
+        if (res.success) {
+            setLinks((current) => {
+                const rest = { ...current };
+                delete rest[plugin.id];
+                return rest;
+            });
+            fetchShopItems();
+        }
     };
 
     const uploadFile = async () => {
@@ -61,6 +82,18 @@ const AdminShopItems = () => {
                     { label: "Id", render: (plugin) => plugin.id },
                     { label: "Name", render: (plugin) => plugin.name },
                     { label: "Price", render: (plugin) => plugin.price === null ? "-" : formatZAR(plugin.price) },
+                    {
+                        label: "Moonbase link",
+                        render: (plugin) => {
+                            const link = links[plugin.id] ?? plugin.moonbaseUrl ?? "";
+                            return (
+                                <div className="flex items-center gap-2 min-w-72">
+                                    <Input value={link} onChange={(value) => setLinks((current) => ({ ...current, [plugin.id]: value }))} placeholder="https://earjar.moonbase.sh/buy/..." />
+                                    <CustomButtons.Safe disabled={!link.trim() || link === (plugin.moonbaseUrl ?? "")} onClick={() => saveLink(plugin)} title="Save Moonbase link" text="Save" />
+                                </div>
+                            );
+                        }
+                    },
                     {
                         label: "Available",
                         render: (plugin) => (
@@ -94,6 +127,7 @@ const AdminShopItems = () => {
                     <Input value={item.id} onChange={field("id")} placeholder="Id, e.g. octave-synthesizer" />
                     <Input value={item.name} onChange={field("name")} placeholder="Name" />
                     <Input value={item.price} onChange={field("price")} placeholder="Price in rands" type="number" />
+                    <div className="md:col-span-3"><Input value={item.moonbaseUrl} onChange={field("moonbaseUrl")} placeholder="Moonbase buy link, e.g. https://earjar.moonbase.sh/buy/..." /></div>
                     <Input value={item.tagline} onChange={field("tagline")} placeholder="Tagline" />
                     <div className="md:col-span-2"><Input value={item.description} onChange={field("description")} placeholder="Description" /></div>
                     <Input value={item.type} onChange={field("type")} placeholder="Type, e.g. Synthesizer" />

@@ -38,7 +38,7 @@ export default function Checkout() {
                     // on mobile the summary comes first so the total is visible before the form
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
                         <div className="order-2 lg:order-1 lg:col-span-2">
-                            <CheckoutForm total={total} goBack={() => navigate("/shop")} />
+                            <CheckoutForm itemId={shopItems[0].id} total={total} goBack={() => navigate("/shop")} />
                         </div>
                         <div className="order-1 lg:order-2">
                             <OrderSummary
