@@ -10,8 +10,6 @@ BUCKET_API_KEY_ID = os.getenv("BUCKET_API_KEY_ID", "#")
 BUCKET_SECRET_ACCESS_KEY = os.getenv("BUCKET_SECRET_ACCESS_KEY", "#")
 BUCKET_ENDPOINT = os.getenv("BUCKET_ENDPOINT", "#")
 PUBLIC_BUCKET_URL = os.getenv("PUBLIC_BUCKET_URL", "")
-# private, no public domain: installers are only reachable through signed links from get_file_url
-INSTALLERS_BUCKET_NAME = os.getenv("INSTALLERS_BUCKET_NAME", "#")
 
 s3 = boto3.client(
     service_name="s3",

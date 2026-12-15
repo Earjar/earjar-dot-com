@@ -46,8 +46,6 @@ const AdminStats = () => {
             {stats && (
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                     <Tile label="Users" value={stats.users} />
-                    <Tile label="License keys" value={stats.license_keys} />
-                    <Tile label="Activated keys" value={stats.activated_license_keys} />
                 </div>
             )}
         </Panel>

@@ -8,11 +8,9 @@ CREATE TABLE IF NOT EXISTS shop_items (
     cover_url VARCHAR(512),
     -- array of { type, voices, presets, synthesis }
     specs JSONB NOT NULL DEFAULT '[]',
-    -- price in cents (ZAR); NULL means the item needs a license key instead of a sale
+    -- price in cents (ZAR); NULL means the item isn't for sale yet (shown as Coming soon)
     price_cents INTEGER CHECK (price_cents IS NULL OR price_cents >= 0),
     available BOOLEAN NOT NULL DEFAULT FALSE,
-    -- object key of the VST installer in the bucket, handed out as a signed URL after a license is redeemed
-    download_key VARCHAR(512),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

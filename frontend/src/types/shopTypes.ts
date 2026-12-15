@@ -12,7 +12,7 @@ export type Plugin = {
     description: string;
     cover?: string;
     specs: Specs[];
-    // price in cents (ZAR), null when the plugin needs a license instead of a sale
+    // price in cents (ZAR), null when the plugin isn't for sale yet
     price: number | null;
     available: boolean;
 };

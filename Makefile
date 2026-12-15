@@ -3,7 +3,7 @@
 
 VENV    := backend/.venv
 PY      := $(VENV)/bin/python
-TABLES  := system_log shop_items users license_keys
+TABLES  := system_log shop_items users
 
 .PHONY: help install services db-init backend frontend dev stop clean
 

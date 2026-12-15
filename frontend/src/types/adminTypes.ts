@@ -2,8 +2,6 @@
 
 export type AdminStats = {
     users: number;
-    license_keys: number;
-    activated_license_keys: number;
 };
 
 export type AdminUser = {
@@ -12,17 +10,6 @@ export type AdminUser = {
     name: string | null;
     is_admin: boolean;
     last_login_at: string | null;
-    created_at: string;
-};
-
-export type AdminLicenseKey = {
-    id: number;
-    license_key: string;
-    email: string;
-    shop_item_id: string;
-    shop_item_name: string;
-    redeemed_at: string | null;
-    revoked_at: string | null;
     created_at: string;
 };
 

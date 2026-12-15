@@ -40,7 +40,7 @@ const AdminLogs = () => {
     return (
         <Panel title="System log" actions={<CustomButtons.Secondary onClick={refresh} title="Refresh" icon={<RefreshCw size={14} />} />}>
             <div className="flex flex-wrap items-center gap-2">
-                <Input value={action} onChange={setAction} placeholder="Action, e.g. license.activated or request" />
+                <Input value={action} onChange={setAction} placeholder="Action, e.g. user.signup or request" />
                 <CustomButtons.Secondary onClick={() => setFilters((current) => ({ ...current, action: action.trim() }))} title="Search" text="Search" />
                 <Select
                     value={filters.level}

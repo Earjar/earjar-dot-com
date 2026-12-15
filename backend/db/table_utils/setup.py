@@ -4,7 +4,7 @@ import asyncpg
 QUERIES_DIR = Path(__file__).resolve().parent.parent / "queries"
 
 # order matters, tables are created after the tables they reference
-TABLE_SCRIPTS = ["system_log.sql", "shop_items.sql", "users.sql", "license_keys.sql"]
+TABLE_SCRIPTS = ["system_log.sql", "shop_items.sql", "users.sql"]
 
 async def create_tables(pool: asyncpg.Pool) -> None:
     """Create the shop tables if they are missing and seed shop_items. Safe to run on every startup."""

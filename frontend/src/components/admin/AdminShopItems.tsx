@@ -12,7 +12,7 @@ const AdminShopItems = () => {
     const { token } = useAuthState();
     const { plugins, fetchShopItems } = useShopState();
     const [item, setItem] = useState(emptyItem);
-    const [upload, setUpload] = useState<{ itemId: string, kind: string, file: File | null }>({ itemId: "", kind: "installer", file: null });
+    const [upload, setUpload] = useState<{ itemId: string, file: File | null }>({ itemId: "", file: null });
     const [result, setResult] = useState<{ success: boolean, message: string } | null>(null);
 
     const field = (key: keyof typeof emptyItem) => (value: string) => setItem((current) => ({ ...current, [key]: value }));
@@ -47,7 +47,7 @@ const AdminShopItems = () => {
         const form = new FormData();
         form.append("file", upload.file);
         setResult({ success: true, message: "Uploading..." });
-        const res = await adminRequest("POST", `/shop-items/${upload.itemId}/upload?kind=${upload.kind}`, token, form);
+        const res = await adminRequest("POST", `/shop-items/${upload.itemId}/upload`, token, form);
         setResult(res);
         if (res.success) fetchShopItems();
     };
@@ -75,26 +75,21 @@ const AdminShopItems = () => {
             />
 
             <div className="flex flex-col gap-2">
-                <h3 className="text-sm font-semibold text-umnyama">Upload installer or cover</h3>
+                <h3 className="text-sm font-semibold text-umnyama">Upload cover image</h3>
                 <div className="flex flex-wrap items-center gap-2">
                     <Select
                         value={upload.itemId}
                         onChange={(itemId) => setUpload((current) => ({ ...current, itemId }))}
                         options={[{ value: "", label: "Select an item" }, ...plugins.map((plugin) => ({ value: plugin.id, label: plugin.name }))]}
                     />
-                    <Select
-                        value={upload.kind}
-                        onChange={(kind) => setUpload((current) => ({ ...current, kind }))}
-                        options={[{ value: "installer", label: "Installer (private)" }, { value: "cover", label: "Cover image (public)" }]}
-                    />
-                    <FileInput onChange={(file) => setUpload((current) => ({ ...current, file }))} accept={upload.kind === "cover" ? "image/*" : undefined} />
-                    <CustomButtons.Safe disabled={!upload.itemId || !upload.file} onClick={uploadFile} title="Upload file" text="Upload" />
+                    <FileInput onChange={(file) => setUpload((current) => ({ ...current, file }))} accept="image/*" />
+                    <CustomButtons.Safe disabled={!upload.itemId || !upload.file} onClick={uploadFile} title="Upload cover image" text="Upload" />
                 </div>
             </div>
 
             <div className="flex flex-col gap-2">
                 <h3 className="text-sm font-semibold text-umnyama">New shop item</h3>
-                <p className="text-xs text-umnyama/60">New items start hidden, show them once the installer is uploaded.</p>
+                <p className="text-xs text-umnyama/60">New items start hidden, show them once they're ready.</p>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
                     <Input value={item.id} onChange={field("id")} placeholder="Id, e.g. octave-synthesizer" />
                     <Input value={item.name} onChange={field("name")} placeholder="Name" />

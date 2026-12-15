@@ -19,7 +19,6 @@ export { default as LoginForm } from "./auth/LoginForm.tsx";
 // admin
 export { default as AdminStats } from "./admin/AdminStats.tsx";
 export { default as AdminShopItems } from "./admin/AdminShopItems.tsx";
-export { default as AdminLicenseKeys } from "./admin/AdminLicenseKeys.tsx";
 export { default as AdminInvites } from "./admin/AdminInvites.tsx";
 export { default as AdminUsers } from "./admin/AdminUsers.tsx";
 export { default as AdminLogs } from "./admin/AdminLogs.tsx";

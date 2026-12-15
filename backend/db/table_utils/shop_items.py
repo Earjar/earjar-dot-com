@@ -28,9 +28,9 @@ async def insert(pool: asyncpg.Pool, data: Dict[str, Any]):
     try:
         row = await pool.fetchrow(
             """
-            INSERT INTO shop_items (id, name, tagline, description, cover_url, specs, price_cents, available, download_key)
+            INSERT INTO shop_items (id, name, tagline, description, cover_url, specs, price_cents, available)
 
-            VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9)
+            VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8)
 
             RETURNING id
             """,
@@ -41,8 +41,7 @@ async def insert(pool: asyncpg.Pool, data: Dict[str, Any]):
             data.get("cover"),
             json.dumps(data.get("specs", [])),
             data.get("price"),
-            data.get("available", False),
-            data.get("download_key")
+            data.get("available", False)
         )
         if row is None:
             raise RuntimeError(f"Failed to insert shop item {data.get('id')}")
@@ -62,7 +61,6 @@ async def update(pool: asyncpg.Pool, data: Dict[str, Any]):
                 specs = COALESCE($6::jsonb, specs),
                 price_cents = COALESCE($7, price_cents),
                 available = COALESCE($8, available),
-                download_key = COALESCE($9, download_key),
                 updated_at = NOW()
 
             WHERE id = $1
@@ -76,8 +74,7 @@ async def update(pool: asyncpg.Pool, data: Dict[str, Any]):
             data.get("cover"),
             json.dumps(data["specs"]) if "specs" in data else None,
             data.get("price"),
-            data.get("available"),
-            data.get("download_key")
+            data.get("available")
         )
         if row is None:
             raise RuntimeError(f"Shop item {data.get('id')} not found")

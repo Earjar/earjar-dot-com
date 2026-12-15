@@ -2,20 +2,17 @@ import asyncio
 import json
 import os
 import re
-import secrets
 import traceback
 import asyncpg
-from datetime import datetime, timezone
 from typing import Any, Dict
 from fastapi import APIRouter, Body, Depends, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse
 from fastapi.encoders import jsonable_encoder
 from dotenv import load_dotenv
 from clients import resend_client
-from clients.cloud_fare_client import upload_file, BUCKET_NAME, INSTALLERS_BUCKET_NAME
-from db.table_utils import users, shop_items, license_keys, system_log
+from clients.cloud_fare_client import upload_file, BUCKET_NAME
+from db.table_utils import users, shop_items, system_log
 from utils.auth_utils import require_admin
-from utils.license_utils import generate_license_key
 
 load_dotenv()
 
@@ -95,7 +92,6 @@ async def update_user(request: Request, user_id: int, payload: Dict[str, Any] = 
 
 @admin_route.delete("/users/{user_id}")
 async def delete_user(request: Request, user_id: int):
-    """ only for users who own nothing, deleting a user would also delete their license keys """
     db_pool: asyncpg.Pool = request.app.state.db_pool
     try:
         if user_id == request.state.user_id:
@@ -103,13 +99,6 @@ async def delete_user(request: Request, user_id: int):
 
         if not await users.get(db_pool, {"id": user_id}):
             raise HTTPException(status_code=404, detail="User not found")
-
-        owned_keys = await license_keys.get(db_pool, {"user_id": user_id})
-        if owned_keys:
-            raise HTTPException(
-                status_code=409,
-                detail=f"This user has {len(owned_keys)} license key(s), they can't be deleted"
-            )
 
         user = await users.delete(db_pool, {"id": user_id})
         await system_log.insert(db_pool, {
@@ -139,14 +128,11 @@ async def fetch_stats(request: Request):
     db_pool: asyncpg.Pool = request.app.state.db_pool
     try:
         all_users = await users.get(db_pool, {})
-        all_keys = await license_keys.get(db_pool, {})
         return JSONResponse({
             "success": True,
             "message": "Fetched stats",
             "data": {
-                "users": len(all_users),
-                "license_keys": len(all_keys),
-                "activated_license_keys": sum(1 for key in all_keys if key["redeemed_at"] is not None)
+                "users": len(all_users)
             }
         }, status_code=200)
 
@@ -184,7 +170,7 @@ async def create_shop_item(request: Request, payload: Dict[str, Any] = Body(...)
 
 @admin_route.put("/shop-items/{shop_item_id}")
 async def update_shop_item(request: Request, shop_item_id: str, payload: Dict[str, Any] = Body(...)):
-    """ payload: any of the create fields, the rest are left unchanged. Set available to false to hide an item people already own """
+    """ payload: any of the create fields, the rest are left unchanged. Set available to false to hide an item """
     db_pool: asyncpg.Pool = request.app.state.db_pool
     try:
         item = await shop_items.update(db_pool, {**payload, "id": shop_item_id})
@@ -208,15 +194,10 @@ async def update_shop_item(request: Request, shop_item_id: str, payload: Dict[st
 
 @admin_route.delete("/shop-items/{shop_item_id}")
 async def delete_shop_item(request: Request, shop_item_id: str):
-    """ only for items nobody owns yet, items with license keys have to be hidden instead so owners keep their downloads """
     db_pool: asyncpg.Pool = request.app.state.db_pool
     try:
         if not await shop_items.get(db_pool, {"id": shop_item_id}):
             raise HTTPException(status_code=404, detail="Shop item not found")
-
-        owners = [key for key in await license_keys.get(db_pool, {}) if key["shop_item_id"] == shop_item_id]
-        if owners:
-            raise HTTPException(status_code=409, detail=f"{len(owners)} license key(s) exist for this item, hide it instead of deleting it")
 
         item = await shop_items.delete(db_pool, {"id": shop_item_id})
 
@@ -242,107 +223,30 @@ async def delete_shop_item(request: Request, shop_item_id: str):
         }, status_code=500)
 
 @admin_route.post("/shop-items/{shop_item_id}/upload")
-async def upload_shop_item_file(request: Request, shop_item_id: str, file: UploadFile, kind: str = "installer"):
-    """ kind=installer stores the VST behind license checked downloads, kind=cover stores a public cover image """
+async def upload_shop_item_file(request: Request, shop_item_id: str, file: UploadFile):
+    """ stores a public cover image, the installer itself is hosted on Moonbase """
     db_pool: asyncpg.Pool = request.app.state.db_pool
     try:
-        if kind not in ("installer", "cover"):
-            raise HTTPException(status_code=400, detail="kind must be installer or cover")
-
-        # installers go to the private bucket, covers to the public one served from the custom domain
-        key = f"plugins/{shop_item_id}/{secrets.token_hex(8)}-{file.filename}" if kind == "installer" else f"covers/{shop_item_id}/{file.filename}"
-        bucket = INSTALLERS_BUCKET_NAME if kind == "installer" else BUCKET_NAME
-        public_url = await asyncio.to_thread(upload_file, await file.read(), key, file.content_type, bucket)
-        await shop_items.update(db_pool, {"id": shop_item_id, "download_key": key} if kind == "installer" else {"id": shop_item_id, "cover": public_url})
+        # covers go to the public bucket served from the custom domain
+        key = f"covers/{shop_item_id}/{file.filename}"
+        public_url = await asyncio.to_thread(upload_file, await file.read(), key, file.content_type, BUCKET_NAME)
+        await shop_items.update(db_pool, {"id": shop_item_id, "cover": public_url})
 
         await system_log.insert(db_pool, {
-            "request_id": request.state.request_id, "action": f"admin.shop_item.{kind}_uploaded", "user_id": request.state.user_id,
+            "request_id": request.state.request_id, "action": "admin.shop_item.cover_uploaded", "user_id": request.state.user_id,
             "entity_type": "shop_item", "entity_id": shop_item_id, "details": {"key": key, "size": file.size}
         })
         return JSONResponse({
             "success": True,
-            "message": f"{kind.capitalize()} uploaded",
+            "message": "Cover uploaded",
             "data": {"key": key}
         }, status_code=200)
-
-    except HTTPException:
-        raise
 
     except Exception:
         traceback.print_exc()
         return JSONResponse({
             "success": False,
             "message": "Failed to upload file",
-            "data": []
-        }, status_code=500)
-
-@admin_route.get("/license-keys")
-async def fetch_license_keys(request: Request):
-    db_pool: asyncpg.Pool = request.app.state.db_pool
-    try:
-        keys = await license_keys.get(db_pool, {})
-        return JSONResponse({
-            "success": True,
-            "message": "Fetched license keys",
-            "data": jsonable_encoder([{k: v for k, v in key.items() if k != "download_key"} for key in keys])
-        }, status_code=200)
-
-    except Exception:
-        traceback.print_exc()
-        return JSONResponse({
-            "success": False,
-            "message": "Failed to fetch license keys",
-            "data": []
-        }, status_code=500)
-
-@admin_route.post("/license-keys")
-async def issue_license_key(request: Request, payload: Dict[str, Any] = Body(...)):
-    """ payload: { email, shop_item_id } gives a plugin away without an order, the user is created if they don't exist yet """
-    db_pool: asyncpg.Pool = request.app.state.db_pool
-    try:
-        user = await users.insert(db_pool, {"email": payload["email"]})
-        key = await license_keys.insert(db_pool, {
-            "license_key": generate_license_key(), "user_id": user["id"], "shop_item_id": payload["shop_item_id"]
-        })
-        await system_log.insert(db_pool, {
-            "request_id": request.state.request_id, "action": "admin.license.issued", "user_id": request.state.user_id,
-            "entity_type": "license_key", "entity_id": key["id"],
-            "details": {"to_user_id": user["id"], "shop_item_id": payload["shop_item_id"], "key_ending": key["license_key"][-4:]}
-        })
-        return JSONResponse({
-            "success": True,
-            "message": "License key issued",
-            "data": jsonable_encoder(key)
-        }, status_code=200)
-
-    except Exception:
-        traceback.print_exc()
-        return JSONResponse({
-            "success": False,
-            "message": "Failed to issue license key",
-            "data": []
-        }, status_code=500)
-
-@admin_route.put("/license-keys/{license_key}/revoke")
-async def revoke_license_key(request: Request, license_key: str):
-    db_pool: asyncpg.Pool = request.app.state.db_pool
-    try:
-        key = await license_keys.update(db_pool, {"license_key": license_key, "revoked_at": datetime.now(timezone.utc)})
-        await system_log.insert(db_pool, {
-            "request_id": request.state.request_id, "action": "admin.license.revoked", "user_id": request.state.user_id,
-            "entity_type": "license_key", "entity_id": key["id"], "details": {"key_ending": key["license_key"][-4:]}
-        })
-        return JSONResponse({
-            "success": True,
-            "message": "License key revoked",
-            "data": jsonable_encoder(key)
-        }, status_code=200)
-
-    except Exception:
-        traceback.print_exc()
-        return JSONResponse({
-            "success": False,
-            "message": "Failed to revoke license key",
             "data": []
         }, status_code=500)
 

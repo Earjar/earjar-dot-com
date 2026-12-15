@@ -66,7 +66,7 @@ export const PluginShopCard: React.FC<PluginShopCardProps> = ({ plugin, inCart, 
                     <p className="text-xs font-bold text-khala">{plugin.tagline}</p>
                 </div>
                 <span className="shrink-0 rounded-md border-1 border-umnyama bg-ambers px-2 py-0.5 text-xs font-bold text-umnyama">
-                    {plugin.price === null ? "License only" : formatZAR(plugin.price)}
+                    {plugin.price === null ? "Coming soon" : formatZAR(plugin.price)}
                 </span>
             </div>
 
@@ -81,10 +81,10 @@ export const PluginShopCard: React.FC<PluginShopCardProps> = ({ plugin, inCart, 
                 </dl>
             ))}
 
-            {/* license-only plugins can't be bought through the cart */}
+            {/* unpriced plugins aren't for sale yet, so they can't go in the cart */}
             <div className="mt-auto pt-2">
                 {plugin.price === null ? (
-                    <CustomButtons.Primary wide disabled onClick={() => {}} title="This plugin needs a license" text="License required" />
+                    <CustomButtons.Primary wide disabled onClick={() => {}} title="This plugin isn't for sale yet" text="Coming soon" />
                 ) : inCart ? (
                     <CustomButtons.Secondary wide onClick={toggleCart} title={`Remove ${plugin.name} from cart`} text="Remove from cart" />
                 ) : (

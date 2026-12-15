@@ -32,7 +32,7 @@ export default function Checkout() {
                     </div>
                 ) : !user ? (
                     <div className="flex justify-center">
-                        <LoginForm subtitle="Sign in to check out. Your license keys are linked to your account so you can download your plugins again any time." />
+                        <LoginForm subtitle="Sign in to check out." />
                     </div>
                 ) : (
                     // on mobile the summary comes first so the total is visible before the form
