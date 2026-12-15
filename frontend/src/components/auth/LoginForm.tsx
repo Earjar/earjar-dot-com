@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { CustomUI, CustomButtons } from "../index.ts";
 import { useAuthState } from "../../store/zustStore.ts";
-import { useUIContext } from "../../context/UIContext.tsx";
+import { useUIContext } from "../../context/useUIContext.ts";
 import { TESTER_TYPES, DAWS } from "../../constants/profile.ts";
 
 // log in or create an account with an emailed code, the only sign in form on the site

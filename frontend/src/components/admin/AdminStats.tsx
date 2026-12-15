@@ -4,9 +4,8 @@ import { CustomButtons } from "../index.ts";
 import { Panel, Message } from "./AdminUI.tsx";
 import { adminRequest } from "../../api/admin.ts";
 import { useAuthState } from "../../store/zustStore.ts";
-import { formatZAR } from "../../utils/priceUtils.ts";
 import type { AdminStats as Stats } from "../../types/adminTypes.ts";
-import { useUIContext } from "../../context/UIContext.tsx";
+import { useUIContext } from "../../context/useUIContext.ts";
 
 const Tile: React.FC<{ label: string, value: string | number }> = ({ label, value }) => (
     <div className="flex flex-col gap-1 border border-umnyama/10 rounded-md p-4">
@@ -35,7 +34,7 @@ const AdminStats = () => {
             dismissLoading();
         }
         
-    }, [token]);
+    }, [token, showLoading, dismissLoading, showError]);
 
     useEffect(() => {
         load();
@@ -47,12 +46,8 @@ const AdminStats = () => {
             {stats && (
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                     <Tile label="Users" value={stats.users} />
-                    <Tile label="Paid orders" value={stats.paid_orders} />
-                    <Tile label="Free orders" value={stats.free_orders} />
-                    <Tile label="Revenue" value={formatZAR(stats.revenue_cents)} />
                     <Tile label="License keys" value={stats.license_keys} />
                     <Tile label="Activated keys" value={stats.activated_license_keys} />
-                    <Tile label="Promo code uses" value={stats.promo_code_uses} />
                 </div>
             )}
         </Panel>

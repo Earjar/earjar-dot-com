@@ -1,39 +1,32 @@
 import { useState } from "react";
 import { ChevronLeft, Lock } from "lucide-react";
 import { formatZAR } from "../../utils/priceUtils.ts";
-import { createCheckout } from "../../api/checkout.ts";
-import { useAuthState } from "../../store/zustStore.ts";
-import type { ShopItem } from "../../types/shopTypes.ts";
+import { useAuthState, useShopState } from "../../store/zustStore.ts";
+
+// purchases happen on Moonbase, this is the store or product page the user is sent to
+const MOONBASE_CHECKOUT_URL = import.meta.env.VITE_MOONBASE_CHECKOUT_URL as string | undefined;
 
 interface CheckoutFormProps {
-    items: ShopItem[];
     total: number;
-    promoCode: string | null;
     goBack: () => void;
 };
 
-const CheckoutForm: React.FC<CheckoutFormProps> = ({ items, total, promoCode, goBack }) => {
-    const { token, user, logout } = useAuthState();
+const CheckoutForm: React.FC<CheckoutFormProps> = ({ total, goBack }) => {
+    const { user, logout } = useAuthState();
+    const { clearShopItems } = useShopState();
     const [submitting, setSubmitting] = useState<boolean>(false);
     const [error, setError] = useState<string>("");
 
-    const confirmPayment = async () => {
-        if (!token) return;
-        setSubmitting(true);
-        setError("");
-
-        const res = await createCheckout({
-            items: items.map((item) => item.id),
-            promoCode: promoCode ?? undefined
-        }, token);
-
-        if (!res.success || !res.data) {
-            setError(res.message ?? "Could not start checkout, please try again.");
-            setSubmitting(false);
+    const completeCheckout = () => {
+        if (!MOONBASE_CHECKOUT_URL) {
+            setError("Checkout isn't available right now, please try again later.");
             return;
         }
-        // hand over to the payment provider's page (or straight to success for free orders), it redirects back to /checkout/success or /checkout/cancelled
-        window.location.assign(res.data.checkoutUrl);
+        setSubmitting(true);
+        setError("");
+        // the purchase is completed on Moonbase, so the cart is done here
+        clearShopItems();
+        window.location.assign(MOONBASE_CHECKOUT_URL);
     };
 
     return (
@@ -45,22 +38,17 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ items, total, promoCode, go
             <div className="flex flex-col gap-2">
                 <h2 className="text-base font-bold text-umnyama">Account</h2>
                 <p className="text-sm text-umnyama/80">Signed in as <span className="font-semibold">{user?.email}</span></p>
-                <p className="text-xs text-umnyama/60">Your license key and download link will be sent to this email address.</p>
                 <button onClick={logout} className="self-start text-xs text-umnyama/60 underline">Not you? Sign out</button>
             </div>
 
             <div className="flex flex-col gap-4">
                 <h2 className="text-base font-bold text-umnyama">Payment information</h2>
-                {total === 0 ? (
-                    <p className="text-sm text-umnyama/70">Your promo code covers the full price, no card is needed.</p>
-                ) : (
-                    // card details are entered on the payment provider's page, never in our own inputs
-                    <div className="flex flex-col items-center justify-center gap-2 border border-dashed border-umnyama/25 rounded-md px-4 py-10 text-center">
-                        <Lock size={20} className="text-umnyama/40" />
-                        <p className="text-sm text-umnyama/70">You'll be taken to our payment provider's secure page to pay.</p>
-                        <p className="text-xs text-umnyama/50">Card details are handled by our payment provider and never touch our servers.</p>
-                    </div>
-                )}
+                {/* card details are entered on Moonbase's page, never in our own inputs */}
+                <div className="flex flex-col items-center justify-center gap-2 border border-dashed border-umnyama/25 rounded-md px-4 py-10 text-center">
+                    <Lock size={20} className="text-umnyama/40" />
+                    <p className="text-sm text-umnyama/70">You'll be taken to our secure Moonbase store to complete your purchase.</p>
+                    <p className="text-xs text-umnyama/50">Payment is handled by Moonbase and never touches our servers.</p>
+                </div>
             </div>
 
             {error && (
@@ -76,11 +64,11 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ items, total, promoCode, go
                 </button>
                 <button
                     disabled={submitting}
-                    onClick={confirmPayment}
-                    title="Confirm order"
+                    onClick={completeCheckout}
+                    title="Complete checkout"
                     className="px-6 py-2.5 border-1 border-umnyama shadow-[3px_3px_0_0_var(--color-umnyama)] rounded-lg text-sm font-semibold text-chalk bg-lush hover:bg-lush/90 disabled:bg-lush/40 disabled:shadow-none disabled:cursor-not-allowed"
                 >
-                    {submitting ? "Placing your order..." : total === 0 ? "Get it free" : `Confirm Payment ${formatZAR(total)}`}
+                    {submitting ? "Taking you to checkout..." : `Complete checkout ${formatZAR(total)}`}
                 </button>
             </div>
         </section>

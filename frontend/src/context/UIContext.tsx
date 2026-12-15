@@ -1,13 +1,8 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2Icon, Loader } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { UIContext, type ConfirmOptions } from "./useUIContext.ts";
 
-type ConfirmOptions = {
-    title?: string;
-    message: string;
-    confirmText?: string;
-    cancelText?: string;
-};
 type ConfirmState = {
     isOpen: boolean;
     isRealTime: boolean;
@@ -15,31 +10,6 @@ type ConfirmState = {
     options: ConfirmOptions | null;
     resolve: ((value: boolean) => void) | null;
 };
-interface UIContextType {
-    showSuccess: (message?: string) => void;
-    showError: (message?: string) => void;
-    showLoading: (message?: string, hidden?: boolean) => void;
-    dismissLoading: () => void;
-    isLoading: boolean;
-    showConfirm: (options: ConfirmOptions) => Promise<boolean>;
-    showRealTimeConfirm: (options: ConfirmOptions, durationMs: number) => Promise<boolean>;
-    startTimer: () => void;
-    stopTimer: () => void;
-    resetTimer: () => void;
-    elapsedTime: number;
-    timerActive: boolean;
-};
-
-const UIContext = createContext<UIContextType | null>(null);
-
-export const useUIContext = () => {
-    const context = useContext(UIContext);
-    if (!context) {
-        throw new Error("useUI must be used within a UIProvider");
-    }
-    return context;
-};
-
 export const GlobalContextProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     const [loaderMessage, setLoaderMessage] = useState<string>("");
     const [errorMessage, setErrorMessage] = useState<string>("");
@@ -55,6 +25,11 @@ export const GlobalContextProvider: React.FC<{ children: React.ReactNode }> = ({
     });
     const [timerActive, setTimerActive] = useState(false);
     const [elapsedTime, setElapsedTime] = useState(0);
+    // read when the timer (re)starts, so it resumes from where it stopped without restarting on every tick
+    const elapsedRef = useRef(0);
+    useEffect(() => {
+        elapsedRef.current = elapsedTime;
+    }, [elapsedTime]);
 
 
     // timer
@@ -70,20 +45,21 @@ export const GlobalContextProvider: React.FC<{ children: React.ReactNode }> = ({
     };
 
     // popups
-    const showLoading = (message: string = "Loading, please wait...", hidden: boolean = false) => {
+    // useCallback keeps these the same between renders, so components can list them as hook dependencies
+    const showLoading = useCallback((message: string = "Loading, please wait...", hidden: boolean = false) => {
         setIsLoading(true);
         if (hidden)
             return;
         setLoaderMessage(message);
-    };
-    const dismissLoading = () => {
+    }, []);
+    const dismissLoading = useCallback(() => {
         setIsLoading(false);
         setLoaderMessage("");
-    };
-    const showError = (message: string = "An error occured") => {
+    }, []);
+    const showError = useCallback((message: string = "An error occured") => {
         setIsError(true);
         setErrorMessage(message);
-    };
+    }, []);
     const showSuccess = (message: string = "Success") => {
         setIsSuccess(true);
         setSuccessMessage(message);
@@ -143,7 +119,7 @@ export const GlobalContextProvider: React.FC<{ children: React.ReactNode }> = ({
 
         if (timerActive) {
             // Multiply elapsedTime by 1000 to convert back to ms for the reference point
-            const startTime = Date.now() - (elapsedTime * 1000);
+            const startTime = Date.now() - (elapsedRef.current * 1000);
 
             interval = setInterval(() => {
                 // Calculate total ms elapsed, then convert to seconds
@@ -292,6 +268,11 @@ const RealTimeConfirmBanner: React.FC<{
     progressLength: number;
 }> = ({ isOpen, options, onResponse, progressLength }) => {
     const [timeLeft, setTimeLeft] = useState(progressLength);
+    // the parent passes a new onResponse on every render, a ref stops that from restarting the countdown
+    const onResponseRef = useRef(onResponse);
+    useEffect(() => {
+        onResponseRef.current = onResponse;
+    }, [onResponse]);
 
     useEffect(() => {
         if (!isOpen) return;
@@ -303,7 +284,7 @@ const RealTimeConfirmBanner: React.FC<{
             setTimeLeft(remaining);
             if (remaining <= 0) {
                 clearInterval(interval);
-                onResponse(false);
+                onResponseRef.current(false);
             }
         }, 50);
         return () => clearInterval(interval);

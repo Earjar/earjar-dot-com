@@ -19,7 +19,7 @@ export const useAuthState = create<AuthTypes.AuthProps>()(
                 };
             },
             verifyCode: async (email: string, code: string) => {
-                const res = await makeRequest("POST", "/auth/verify", { email, code });
+                const res = await makeRequest<{ token: string, user: AuthTypes.User }>("POST", "/auth/verify", { email, code });
                 if (!res.success || !res.data?.token) {
                     return { success: false, message: typeof res.message === "string" ? res.message : "Could not sign in, please try again." };
                 }
@@ -29,7 +29,7 @@ export const useAuthState = create<AuthTypes.AuthProps>()(
             fetchMe: async () => {
                 const token = get().token;
                 if (!token) return;
-                const res = await makeRequest("GET", "/auth/me", undefined, token);
+                const res = await makeRequest<AuthTypes.User>("GET", "/auth/me", undefined, token);
                 set(res.success ? { user: res.data } : { token: null, user: null });
             },
             logout: async () => {

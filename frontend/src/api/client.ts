@@ -9,13 +9,21 @@ const makeHeaders = (token?: string): Record<string, string> => {
     return headers;
 };
 
-export const makeRequest = async (
+// every backend route answers with this shape, T is what's in data
+export type ApiResponse<T = unknown> = {
+    success: boolean;
+    error?: boolean;
+    message?: string;
+    data?: T;
+};
+
+export const makeRequest = async <T = unknown>(
     method: "GET" | "POST" | "DELETE" | "PUT",
     path: string,
-    data?: Record<string, any> | FormData,
+    data?: Record<string, unknown> | FormData,
     token?: string | null,
     responseType: "json" | "blob" = "json"
-): Promise<{ success: boolean, error?: any, message?: any, data?: any }> => {
+): Promise<ApiResponse<T>> => {
     try {
         let params = "";
         const config: RequestInit = {
@@ -49,15 +57,16 @@ export const makeRequest = async (
                 return res_data;
             }
             const blob = await res.blob();
-            return { success: true, message: "File bytes downloaded", data: blob };
+            return { success: true, message: "File bytes downloaded", data: blob as T };
         }
 
         const res_data = await safeJson(res);
         return res_data;
 
-    } catch (err) {
+    } catch {
+        // no message so callers fall back to their own wording (the network error isn't readable for users)
         return {
-            success: false, error: true, message: err
+            success: false, error: true
         }
     }
 };
@@ -67,7 +76,7 @@ const safeJson = async (res: Response) => {
     try {
         return await res.json();
 
-    } catch (err) {
+    } catch {
         return {
             success: false, message: "Invalid response, not JSON", data: []
         }

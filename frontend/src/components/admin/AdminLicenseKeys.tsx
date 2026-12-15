@@ -65,7 +65,6 @@ const AdminLicenseKeys = () => {
                     { label: "Key", render: (key) => <code className="select-all">{key.license_key}</code> },
                     { label: "Email", render: (key) => key.email },
                     { label: "Item", render: (key) => key.shop_item_name },
-                    { label: "Source", render: (key) => key.order_id ? `Order #${key.order_id}` : "Issued by admin" },
                     { label: "Activated", render: (key) => key.redeemed_at ? formatToLocalDateTime(key.redeemed_at) : "-" },
                     {
                         label: "Status",

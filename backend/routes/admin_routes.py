@@ -13,9 +13,8 @@ from fastapi.encoders import jsonable_encoder
 from dotenv import load_dotenv
 from clients import resend_client
 from clients.cloud_fare_client import upload_file, BUCKET_NAME, INSTALLERS_BUCKET_NAME
-from db.table_utils import users, shop_items, promo_codes, orders, license_keys, system_log
+from db.table_utils import users, shop_items, license_keys, system_log
 from utils.auth_utils import require_admin
-from utils.date_utils import localtime_to_aware
 from utils.license_utils import generate_license_key
 
 load_dotenv()
@@ -96,7 +95,7 @@ async def update_user(request: Request, user_id: int, payload: Dict[str, Any] = 
 
 @admin_route.delete("/users/{user_id}")
 async def delete_user(request: Request, user_id: int):
-    """ only for users who own nothing, deleting a user would also delete their orders and license keys """
+    """ only for users who own nothing, deleting a user would also delete their license keys """
     db_pool: asyncpg.Pool = request.app.state.db_pool
     try:
         if user_id == request.state.user_id:
@@ -105,12 +104,11 @@ async def delete_user(request: Request, user_id: int):
         if not await users.get(db_pool, {"id": user_id}):
             raise HTTPException(status_code=404, detail="User not found")
 
-        owned_orders = await orders.get(db_pool, {"user_id": user_id})
         owned_keys = await license_keys.get(db_pool, {"user_id": user_id})
-        if owned_orders or owned_keys:
+        if owned_keys:
             raise HTTPException(
                 status_code=409,
-                detail=f"This user has {len(owned_orders)} order(s) and {len(owned_keys)} license key(s), they can't be deleted"
+                detail=f"This user has {len(owned_keys)} license key(s), they can't be deleted"
             )
 
         user = await users.delete(db_pool, {"id": user_id})
@@ -141,19 +139,14 @@ async def fetch_stats(request: Request):
     db_pool: asyncpg.Pool = request.app.state.db_pool
     try:
         all_users = await users.get(db_pool, {})
-        paid_orders = await orders.get(db_pool, {"status": "paid"})
         all_keys = await license_keys.get(db_pool, {})
         return JSONResponse({
             "success": True,
             "message": "Fetched stats",
             "data": {
                 "users": len(all_users),
-                "paid_orders": len(paid_orders),
-                "free_orders": sum(1 for order in paid_orders if order["total_cents"] == 0),
-                "revenue_cents": sum(order["total_cents"] for order in paid_orders),
                 "license_keys": len(all_keys),
-                "activated_license_keys": sum(1 for key in all_keys if key["redeemed_at"] is not None),
-                "promo_code_uses": sum(1 for order in paid_orders if order["promo_code_id"] is not None)
+                "activated_license_keys": sum(1 for key in all_keys if key["redeemed_at"] is not None)
             }
         }, status_code=200)
 
@@ -215,7 +208,7 @@ async def update_shop_item(request: Request, shop_item_id: str, payload: Dict[st
 
 @admin_route.delete("/shop-items/{shop_item_id}")
 async def delete_shop_item(request: Request, shop_item_id: str):
-    """ only for items nobody owns yet, items with license keys or orders have to be hidden instead so owners keep their downloads """
+    """ only for items nobody owns yet, items with license keys have to be hidden instead so owners keep their downloads """
     db_pool: asyncpg.Pool = request.app.state.db_pool
     try:
         if not await shop_items.get(db_pool, {"id": shop_item_id}):
@@ -225,11 +218,7 @@ async def delete_shop_item(request: Request, shop_item_id: str):
         if owners:
             raise HTTPException(status_code=409, detail=f"{len(owners)} license key(s) exist for this item, hide it instead of deleting it")
 
-        try:
-            item = await shop_items.delete(db_pool, {"id": shop_item_id})
-        except asyncpg.ForeignKeyViolationError:
-            # an order (e.g. one waiting on payment) still points at the item
-            raise HTTPException(status_code=409, detail="This item is part of an order, hide it instead of deleting it")
+        item = await shop_items.delete(db_pool, {"id": shop_item_id})
 
         await system_log.insert(db_pool, {
             "request_id": request.state.request_id, "action": "admin.shop_item.deleted", "user_id": request.state.user_id,
@@ -284,87 +273,6 @@ async def upload_shop_item_file(request: Request, shop_item_id: str, file: Uploa
         return JSONResponse({
             "success": False,
             "message": "Failed to upload file",
-            "data": []
-        }, status_code=500)
-
-@admin_route.get("/promo-codes")
-async def fetch_promo_codes(request: Request):
-    db_pool: asyncpg.Pool = request.app.state.db_pool
-    try:
-        return JSONResponse({
-            "success": True,
-            "message": "Fetched promo codes",
-            "data": jsonable_encoder(await promo_codes.get(db_pool, {}))
-        }, status_code=200)
-
-    except Exception:
-        traceback.print_exc()
-        return JSONResponse({
-            "success": False,
-            "message": "Failed to fetch promo codes",
-            "data": []
-        }, status_code=500)
-
-@admin_route.post("/promo-codes")
-async def create_promo_codes(request: Request, payload: Dict[str, Any] = Body(...)):
-    """
-    payload: { code, discount_percent (1-100), shop_item_id?, max_uses?, expires_at? (ISO date) }
-    or leave out code and send count to generate that many single use codes for invites
-    """
-    db_pool: asyncpg.Pool = request.app.state.db_pool
-    try:
-        codes = [payload["code"]] if payload.get("code") else [f"EJ-{secrets.token_hex(4).upper()}" for _ in range(int(payload.get("count", 1)))]
-        created = []
-        for code in codes:
-            created.append(await promo_codes.insert(db_pool, {
-                **payload,
-                "code": code,
-                "max_uses": payload.get("max_uses", None if payload.get("code") else 1),
-                "expires_at": localtime_to_aware(payload["expires_at"]) if payload.get("expires_at") else None
-            }))
-        await system_log.insert(db_pool, {
-            "request_id": request.state.request_id, "action": "admin.promo_codes.created", "user_id": request.state.user_id,
-            "entity_type": "promo_code", "details": {**payload, "codes": codes}
-        })
-        return JSONResponse({
-            "success": True,
-            "message": f"Created {len(created)} promo code(s)",
-            "data": jsonable_encoder(created)
-        }, status_code=200)
-
-    except Exception:
-        traceback.print_exc()
-        return JSONResponse({
-            "success": False,
-            "message": "Failed to create promo codes",
-            "data": []
-        }, status_code=500)
-
-@admin_route.put("/promo-codes/{promo_code_id}")
-async def update_promo_code(request: Request, promo_code_id: int, payload: Dict[str, Any] = Body(...)):
-    """ payload: any of discount_percent, shop_item_id, max_uses, expires_at, active. Set active to false to disable a code """
-    db_pool: asyncpg.Pool = request.app.state.db_pool
-    try:
-        promo = await promo_codes.update(db_pool, {
-            **{k: v for k, v in payload.items() if k != "add_uses"},
-            "id": promo_code_id,
-            "expires_at": localtime_to_aware(payload["expires_at"]) if payload.get("expires_at") else None
-        })
-        await system_log.insert(db_pool, {
-            "request_id": request.state.request_id, "action": "admin.promo_code.updated", "user_id": request.state.user_id,
-            "entity_type": "promo_code", "entity_id": promo_code_id, "details": payload
-        })
-        return JSONResponse({
-            "success": True,
-            "message": "Promo code updated",
-            "data": jsonable_encoder(promo)
-        }, status_code=200)
-
-    except Exception:
-        traceback.print_exc()
-        return JSONResponse({
-            "success": False,
-            "message": "Failed to update promo code",
             "data": []
         }, status_code=500)
 
@@ -441,23 +349,19 @@ async def revoke_license_key(request: Request, license_key: str):
 @admin_route.post("/invites")
 async def send_invites(request: Request, payload: Dict[str, Any] = Body(...)):
     """
-    payload: { emails: [...], shop_item_id, discount_percent, poster_url? }
-    each email gets its own single use promo code, a link to the shop and the discord invite
+    payload: { emails: [...], shop_item_id, poster_url? }
+    each email gets the poster, a link to the shop and the discord invite
     """
     db_pool: asyncpg.Pool = request.app.state.db_pool
     try:
         sent, failed = [], []
         for email in payload.get("emails", []):
-            promo = await promo_codes.insert(db_pool, {
-                "code": f"EJ-{secrets.token_hex(4).upper()}", "shop_item_id": payload.get("shop_item_id"),
-                "discount_percent": payload.get("discount_percent", 100), "max_uses": 1
-            })
             try:
                 await resend_client.send_email(
                     email,
                     "You're invited to Earjar",
                     (f"<img src='{payload['poster_url']}' alt='' style='max-width:100%'/>" if payload.get("poster_url") else "")
-                    + f"<p>Use the code <b>{promo['code']}</b> at checkout on <a href='{FRONTEND_URL}/shop'>earjar</a>.</p>"
+                    + f"<p>Check out the shop at <a href='{FRONTEND_URL}/shop'>earjar</a>.</p>"
                     + (f"<p>Join the community on <a href='{DISCORD_INVITE_URL}'>Discord</a>.</p>" if DISCORD_INVITE_URL else "")
                 )
                 sent.append(email)
@@ -465,7 +369,7 @@ async def send_invites(request: Request, payload: Dict[str, Any] = Body(...)):
                 failed.append(email)
                 await system_log.insert(db_pool, {
                     "request_id": request.state.request_id, "level": "error", "action": "email.failed", "user_id": request.state.user_id,
-                    "entity_type": "promo_code", "entity_id": promo["id"], "details": {"type": "invite", "to": email, "error": str(exc)}
+                    "entity_type": "invite", "entity_id": email, "details": {"type": "invite", "to": email, "error": str(exc)}
                 })
         await system_log.insert(db_pool, {
             "request_id": request.state.request_id, "action": "admin.invites.sent", "user_id": request.state.user_id,

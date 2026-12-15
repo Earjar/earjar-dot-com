@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { LoginForm, AdminStats, AdminShopItems, AdminPromoCodes, AdminLicenseKeys, AdminInvites, AdminUsers, AdminLogs } from "../components/index.ts";
+import { LoginForm, AdminStats, AdminShopItems, AdminLicenseKeys, AdminInvites, AdminUsers, AdminLogs } from "../components/index.ts";
 import { Tabs } from "../components/admin/AdminUI.tsx";
 import { useAuthState, useShopState } from "../store/zustStore.ts";
 
@@ -39,7 +39,6 @@ export default function Admin() {
                                 <AdminShopItems />
                                 <div className="grid grid-cols-1 items-start gap-2">
                                     <AdminLicenseKeys />
-                                    <AdminPromoCodes />
                                 </div>
                             </div>
                         )}

@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Navigate } from "react-router-dom";
 import { CustomButtons, CustomUI } from "../components/index.ts";
-import { stogPlugin } from "../components/plugins/HeadlinePlugin.tsx";
-import { useUIContext } from "../context/UIContext.tsx";
+import { stogPlugin } from "../constants/plugins.ts";
+import { useUIContext } from "../context/useUIContext.ts";
 import { makeRequest } from "../api/client.ts";
 import { useAuthState } from "../store/zustStore.ts";
 import { TESTER_TYPES, DAWS, OPERATING_SYSTEMS } from "../constants/profile.ts";

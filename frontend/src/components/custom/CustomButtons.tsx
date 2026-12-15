@@ -3,8 +3,8 @@ import React from 'react';
 interface ButtonProps {
     disabled?: boolean;
     active?: boolean;
-    onClick: any;
-    icon?: any;
+    onClick: () => void;
+    icon?: React.ReactNode;
     text?: string;
     title: string;
     // stretch to the width of the parent

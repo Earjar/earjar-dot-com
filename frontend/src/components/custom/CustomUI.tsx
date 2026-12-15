@@ -148,7 +148,7 @@ interface PopupModalProps {
     title?: string;
     isVisible: boolean;
     setVisible: (state: boolean) => void;
-    children: any;
+    children: React.ReactNode;
 };
 export const PopupModalC: React.FC<PopupModalProps> = ({ title, isVisible, setVisible, children }) => {
     if (!isVisible) return null;
@@ -216,9 +216,14 @@ export const PopupModalTR: React.FC<PopupModalProps> = ({ title, isVisible, setV
 };
 
 // dropdowns
+type DropdownOption = {
+    id: string | number;
+    label: React.ReactNode;
+    action: () => void;
+};
 interface DropdownProps {
     label: string;
-    options: any;
+    options: DropdownOption[];
 };
 export const Dropdown: React.FC<DropdownProps> = ({ label, options }) => {
     const [open, setOpen] = useState<boolean>(false);
@@ -249,7 +254,7 @@ export const Dropdown: React.FC<DropdownProps> = ({ label, options }) => {
                         className="absolute top-full left-0 mt-2 w-32 z-50 rounded-xs border border-khala/50 bg-chalk/95 shadow-xl overflow-hidden"
                     >
                         <ul className="flex flex-col items-start px-2 py-1 gap-2">
-                            {options.map((item: any) => (
+                            {options.map((item) => (
                                 <li key={item.id} role="none" className="hover:scale-105 transition-all duration-300 text-xs">
                                     <button
                                         onClick={() => {

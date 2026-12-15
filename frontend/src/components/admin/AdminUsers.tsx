@@ -5,7 +5,7 @@ import { adminRequest } from "../../api/admin.ts";
 import { useAuthState } from "../../store/zustStore.ts";
 import { formatToLocalDateTime } from "../../utils/dateUtils.ts";
 import type { AdminUser } from "../../types/adminTypes.ts";
-import { useUIContext } from "../../context/UIContext.tsx";
+import { useUIContext } from "../../context/useUIContext.ts";
 
 const emptyEdit = { name: "", email: "", isAdmin: "false" };
 
@@ -29,7 +29,7 @@ const AdminUsers = () => {
         } finally {
             dismissLoading();
         }
-    }, [token]);
+    }, [token, showLoading, dismissLoading]);
 
     useEffect(() => {
         load();

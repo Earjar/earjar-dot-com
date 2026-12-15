@@ -3,7 +3,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from contextlib import asynccontextmanager
-from routes.payment_routes import payment_route
 from routes.health import health_route
 from routes.shop_routes import shop_route
 from routes.auth_routes import auth_route
@@ -124,7 +123,6 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
     }, status_code=exc.status_code)
 
 app.include_router(health_route)
-app.include_router(payment_route, prefix="/payment")
 app.include_router(shop_route, prefix="/shop")
 app.include_router(auth_route, prefix="/auth")
 app.include_router(admin_route, prefix="/admin")

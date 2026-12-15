@@ -6,7 +6,7 @@ async def get(pool: asyncpg.Pool, data: Dict[str, Any]):
         rows = await pool.fetch(
             """
             SELECT lk.id, lk.license_key, lk.user_id, u.email, lk.shop_item_id, si.name AS shop_item_name,
-                   si.download_key, lk.order_id, lk.redeemed_at, lk.revoked_at, lk.created_at
+                   si.download_key, lk.redeemed_at, lk.revoked_at, lk.created_at
 
             FROM license_keys lk
 
@@ -16,13 +16,11 @@ async def get(pool: asyncpg.Pool, data: Dict[str, Any]):
 
             WHERE ($1::varchar IS NULL OR lk.license_key = UPPER(TRIM($1)))
                 AND ($2::bigint IS NULL OR lk.user_id = $2)
-                AND ($3::bigint IS NULL OR lk.order_id = $3)
 
             ORDER BY lk.created_at
             """,
             data.get("license_key"),
-            data.get("user_id"),
-            data.get("order_id")
+            data.get("user_id")
         )
         return [dict(row) for row in rows]
     except Exception as exc:
@@ -32,18 +30,17 @@ async def insert(pool: asyncpg.Pool, data: Dict[str, Any]):
     try:
         row = await pool.fetchrow(
             """
-            INSERT INTO license_keys (license_key, user_id, shop_item_id, order_id)
+            INSERT INTO license_keys (license_key, user_id, shop_item_id)
 
-            VALUES (UPPER(TRIM($1)), $2, $3, $4)
+            VALUES (UPPER(TRIM($1)), $2, $3)
 
             ON CONFLICT (user_id, shop_item_id) DO UPDATE SET license_key = license_keys.license_key
 
-            RETURNING id, license_key, user_id, shop_item_id, order_id, redeemed_at, revoked_at, created_at
+            RETURNING id, license_key, user_id, shop_item_id, redeemed_at, revoked_at, created_at
             """,
             data.get("license_key"),
             data.get("user_id"),
-            data.get("shop_item_id"),
-            data.get("order_id")
+            data.get("shop_item_id")
         )
         if row is None:
             raise RuntimeError("Failed to insert license key")
@@ -61,7 +58,7 @@ async def update(pool: asyncpg.Pool, data: Dict[str, Any]):
 
             WHERE license_key = UPPER(TRIM($1))
 
-            RETURNING id, license_key, user_id, shop_item_id, order_id, redeemed_at, revoked_at, created_at
+            RETURNING id, license_key, user_id, shop_item_id, redeemed_at, revoked_at, created_at
             """,
             data.get("license_key"),
             data.get("redeemed_at"),

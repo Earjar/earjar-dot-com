@@ -1,6 +1,6 @@
 -- PostgreSQL: there's no USE; the database is chosen by DB_NAME when connecting.
 -- Append only. Every request gets an action = 'request' row from the middleware in main.py,
--- and routes add named events (user.signup, order.paid, ...) that share the request's request_id.
+-- and routes add named events (user.signup, license.activated, ...) that share the request's request_id.
 -- Never put secrets here: no tokens, no Google credentials, no full license keys.
 CREATE TABLE IF NOT EXISTS system_log (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

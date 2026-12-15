@@ -5,7 +5,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 RESEND_API_KEY = os.getenv("RESEND_API_KEY", "#")
-# must be on a domain verified in Resend, e.g. "Earjar <orders@earjar.com>"
+# must be on a domain verified in Resend, e.g. "Earjar <noreply@earjar.com>"
 RESEND_FROM = os.getenv("RESEND_FROM", "#")
 
 async def send_email(to: str, subject: str, html: str):

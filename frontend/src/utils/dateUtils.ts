@@ -1,9 +1,9 @@
-export const formatToLocalDateTime = (dt: any) => {
+export const formatToLocalDateTime = (dt: string | number | Date) => {
     const full_date = new Date(dt).toLocaleDateString();
     const full_time = new Date(dt).toLocaleTimeString();
     return `${full_date} ${full_time}`
 };
-export const formatRelativeDate = (dt: any): string => {
+export const formatRelativeDate = (dt: string | number | Date): string => {
     const date = new Date(dt);
     const today = new Date();
 
@@ -42,7 +42,7 @@ export const formatToReadable = (value: number | null, format: string = "seconds
     if (!value) return '---';
 
     switch (format) {
-        case "seconds":
+        case "seconds": {
             // const hours = value > 3600 ? Math.round(value / 60) : 0;
             const minutes = value >= 60 ? Math.round(value / 60) : 0;
             const seconds = value >= 60 ? Math.round(value % 60) : value;
@@ -55,7 +55,7 @@ export const formatToReadable = (value: number | null, format: string = "seconds
             } else {
                 return ``;
             }
-            ;
+        }
 
         default: return value;
     }

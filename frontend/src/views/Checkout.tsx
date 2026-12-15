@@ -1,37 +1,19 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { CheckoutForm, OrderSummary, LoginForm, CustomUI, CustomButtons } from "../components/index.ts";
 import { useShopState, useAuthState } from "../store/zustStore.ts";
 import { sumPrices } from "../utils/priceUtils.ts";
-import { applyPromo } from "../api/checkout.ts";
-import type { AppliedPromo } from "../types/checkoutTypes.ts";
 
 export default function Checkout() {
     const navigate = useNavigate();
     const { shopItems, removeShopItem } = useShopState();
-    const { token, user, fetchMe } = useAuthState();
-    const [promo, setPromo] = useState<AppliedPromo | null>(null);
+    const { user, fetchMe } = useAuthState();
 
     useEffect(() => {
         fetchMe();
     }, [fetchMe]);
 
-    // the discount was worked out for the old cart, so changing it means applying the code again
-    useEffect(() => {
-        setPromo(null);
-    }, [shopItems]);
-
-    const subtotal = useMemo(() => sumPrices(shopItems), [shopItems]);
-    const discount = promo?.discount ?? 0;
-    const total = subtotal - discount;
-
-    const submitPromo = async (code: string) => {
-        if (!token) return "Please sign in first.";
-        const res = await applyPromo(shopItems.map((item) => item.id), code, token);
-        if (!res.success || !res.data) return res.message ?? "Could not apply the promo code.";
-        setPromo(res.data);
-        return null;
-    };
+    const total = useMemo(() => sumPrices(shopItems), [shopItems]);
 
     return (
         <main className="min-h-screen relative flex flex-col items-center justify-start gap-4 px-4">
@@ -56,18 +38,13 @@ export default function Checkout() {
                     // on mobile the summary comes first so the total is visible before the form
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
                         <div className="order-2 lg:order-1 lg:col-span-2">
-                            <CheckoutForm items={shopItems} total={total} promoCode={promo?.code ?? null} goBack={() => navigate("/shop")} />
+                            <CheckoutForm total={total} goBack={() => navigate("/shop")} />
                         </div>
                         <div className="order-1 lg:order-2">
                             <OrderSummary
                                 items={shopItems}
-                                subtotal={subtotal}
-                                discount={discount}
                                 total={total}
                                 removeItem={removeShopItem}
-                                promoCode={promo?.code ?? null}
-                                applyPromo={submitPromo}
-                                removePromo={() => setPromo(null)}
                             />
                         </div>
                     </div>

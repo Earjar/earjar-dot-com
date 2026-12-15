@@ -6,7 +6,7 @@ import { adminRequest } from "../../api/admin.ts";
 import { useAuthState } from "../../store/zustStore.ts";
 import { formatToLocalDateTime } from "../../utils/dateUtils.ts";
 import type { AdminLog } from "../../types/adminTypes.ts";
-import { useUIContext } from "../../context/UIContext.tsx";
+import { useUIContext } from "../../context/useUIContext.ts";
 
 const levelClass = { info: "text-umnyama/60", warning: "text-amber-700", error: "text-red-700" };
 
@@ -31,7 +31,7 @@ const AdminLogs = () => {
         else setResult(res);
 
         dismissLoading();
-    }, [token, filters]);
+    }, [token, filters, showLoading, dismissLoading]);
 
     useEffect(() => {
         refresh();
@@ -40,7 +40,7 @@ const AdminLogs = () => {
     return (
         <Panel title="System log" actions={<CustomButtons.Secondary onClick={refresh} title="Refresh" icon={<RefreshCw size={14} />} />}>
             <div className="flex flex-wrap items-center gap-2">
-                <Input value={action} onChange={setAction} placeholder="Action, e.g. order.paid or request" />
+                <Input value={action} onChange={setAction} placeholder="Action, e.g. license.activated or request" />
                 <CustomButtons.Secondary onClick={() => setFilters((current) => ({ ...current, action: action.trim() }))} title="Search" text="Search" />
                 <Select
                     value={filters.level}
