@@ -54,12 +54,19 @@ export default PluginsShopSection;
 
 interface PluginShopCardProps { plugin: Plugin, inCart: boolean, toggleCart: () => void };
 export const PluginShopCard: React.FC<PluginShopCardProps> = ({ plugin, inCart, toggleCart }) => (
-    <article className="flex flex-col overflow-hidden rounded-2xl border-1 border-umnyama bg-white shadow-[6px_6px_0_0_var(--color-umnyama)]">
-        <div className="aspect-[16/10] border-b-2 border-umnyama bg-bone">
-            <img src={plugin.cover ?? "/images/placeholder.png"} alt={`${plugin.name} interface`} className="h-full w-full object-cover" />
+    <article className="flex items-start justify-center gap-2 rounded-sm border-1 border-umnyama bg-white">
+        <div className="h-full w-fit border-b-2 border-umnyama bg-bone">
+            {plugin.id === "stog-1" && (
+                <video className="h-full w-full object-cover" controls>
+                    <source src={plugin.video || "/video/stog-preview.mp4"} type="video/mp4"></source>
+                </video>
+            )}
+            {plugin.id !== "stog-1" && (
+                <img src={plugin.cover ?? "/images/placeholder.png"} alt={`${plugin.name} interface`} className="h-full w-full" />
+            )}
         </div>
 
-        <div className="flex flex-1 flex-col gap-4 p-5">
+        <div className="flex flex-col gap-2 p-3">
             <div className="flex items-start justify-between gap-3">
                 <div className="flex flex-col gap-1">
                     <h2 className="text-xl font-bold text-umnyama">{plugin.name}</h2>
@@ -84,7 +91,7 @@ export const PluginShopCard: React.FC<PluginShopCardProps> = ({ plugin, inCart, 
             {/* unpriced plugins aren't for sale yet, so they can't go in the cart */}
             <div className="mt-auto pt-2">
                 {plugin.price === null ? (
-                    <CustomButtons.Primary wide disabled onClick={() => {}} title="This plugin isn't for sale yet" text="Coming soon" />
+                    <CustomButtons.Primary wide disabled onClick={() => { }} title="This plugin isn't for sale yet" text="Coming soon" />
                 ) : inCart ? (
                     <CustomButtons.Secondary wide onClick={toggleCart} title={`Remove ${plugin.name} from cart`} text="Remove from cart" />
                 ) : (

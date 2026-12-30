@@ -11,6 +11,7 @@ export type Plugin = {
     tagline: string;
     description: string;
     cover?: string;
+    video?: string;
     specs: Specs[];
     // price in cents (ZAR), null when the plugin isn't for sale yet
     price: number | null;

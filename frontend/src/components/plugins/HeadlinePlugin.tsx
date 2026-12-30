@@ -56,9 +56,6 @@ const HeadlinePlugin = () => {
                         draggable={false}
                         className="block w-full h-auto rounded-sm border border-umnyama/20 select-none"
                     />
-                    {/* <video className="w-full" controls>
-                        <source src={stogPlugin.video} type="video/mp4"></source>
-                    </video> */}
                 </div>
             </motion.figure>
 
