@@ -16,3 +16,7 @@ CREATE TABLE IF NOT EXISTS users (
 ALTER TABLE users ADD COLUMN IF NOT EXISTS tester_type VARCHAR(64);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS daw VARCHAR(64);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS operating_system VARCHAR(32);
+
+-- pending once they send the beta form, then approved or rejected by an admin; NULL = never applied
+ALTER TABLE users ADD COLUMN IF NOT EXISTS beta_status VARCHAR(16);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS beta_applied_at TIMESTAMPTZ;

@@ -8,6 +8,7 @@ from routes.shop_routes import shop_route
 from routes.auth_routes import auth_route
 from routes.admin_routes import admin_route
 from routes.user_routes import user_route
+from routes.activation_routes import activation_route
 from db.table_utils import system_log
 from db.table_utils.setup import create_tables
 from dotenv import load_dotenv
@@ -127,6 +128,8 @@ app.include_router(shop_route, prefix="/shop")
 app.include_router(auth_route, prefix="/auth")
 app.include_router(admin_route, prefix="/admin")
 app.include_router(user_route, prefix="/user")
+# called by the STOG plugin, see the note at the top of activation_routes.py
+app.include_router(activation_route, prefix="/v1")
 
 if __name__ == "__main__":
     uvicorn.run(

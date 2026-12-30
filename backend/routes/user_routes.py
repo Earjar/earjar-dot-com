@@ -3,12 +3,15 @@ import os
 import secrets
 import traceback
 import asyncpg
+from datetime import datetime, timezone
 from html import escape
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import JSONResponse
+from fastapi.encoders import jsonable_encoder
 from dotenv import load_dotenv
 from clients import resend_client
 from db.table_utils import system_log, users
+from utils import beta_activation, beta_key_utils
 from utils.auth_utils import require_user, clean_profile
 
 load_dotenv()
@@ -16,6 +19,9 @@ load_dotenv()
 CLIENT_ORIGINS = json.loads(os.getenv("CLIENT_ORIGINS", "[]"))
 FRONTEND_URL = CLIENT_ORIGINS[0]
 DISCORD_INVITE_URL = os.getenv("DISCORD_INVITE_URL", "")
+# installers stay on the staging server for now; an empty URL hides that download
+STOG_DOWNLOAD_MAC_URL = os.getenv("STOG_DOWNLOAD_MAC_URL", "")
+STOG_DOWNLOAD_WIN_URL = os.getenv("STOG_DOWNLOAD_WIN_URL", "")
 ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "")
 # keep in sync with OPERATING_SYSTEMS in frontend/src/constants/profile.ts
 OPERATING_SYSTEMS = ["macOS", "Windows", "Linux", "Other"]
@@ -53,8 +59,10 @@ async def submit_application(
         for label, value in application.items()
     )
     try:
-        # edits made on the form are saved to their account
-        await users.update(db_pool, {"id": user["id"], **profile, "operating_system": operating_system})
+        # edits made on the form are saved to their account, and the application waits for an admin
+        # in the admin view; someone already approved stays approved when they send the form again
+        beta = {} if user["beta_status"] == "approved" else {"beta_status": "pending", "beta_applied_at": datetime.now(timezone.utc)}
+        await users.update(db_pool, {"id": user["id"], **profile, "operating_system": operating_system, **beta})
         await resend_client.send_email(
             ADMIN_EMAIL,
             f"New beta testing application: {profile['name']}",
@@ -97,5 +105,32 @@ async def submit_application(
         return JSONResponse({
             "success": False,
             "message": "Failed to submit your application, please try again",
+            "data": []
+        }, status_code=500)
+
+@user_route.get("/beta-key")
+async def fetch_beta_key(request: Request, user: dict = Depends(require_user)):
+    """ the beta dashboard: application status, and once approved the key, its devices and the downloads """
+    db_pool: asyncpg.Pool = request.app.state.db_pool
+    try:
+        key = None
+        if user["beta_status"] == "approved":
+            key = await beta_activation.key_info(beta_activation.BetaKeyRepo(db_pool), beta_key_utils.get_codec(), user["id"])
+        return JSONResponse({
+            "success": True,
+            "message": "Fetched beta key",
+            "data": jsonable_encoder({
+                "applicationStatus": user["beta_status"],
+                "appliedAt": user["beta_applied_at"],
+                "betaKey": key,
+                "downloads": {"mac": STOG_DOWNLOAD_MAC_URL or None, "windows": STOG_DOWNLOAD_WIN_URL or None} if key else None
+            })
+        }, status_code=200)
+
+    except Exception:
+        traceback.print_exc()
+        return JSONResponse({
+            "success": False,
+            "message": "Failed to fetch your beta key",
             "data": []
         }, status_code=500)
